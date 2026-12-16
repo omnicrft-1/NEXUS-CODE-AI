@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://android.com"
-    xmlns:app="http://android.com"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -139,6 +139,17 @@
                 android:textSize="12sp"
                 android:padding="10dp"
                 android:text="// Verified code appears here..."/>
+
+            <!-- Live token counter -->
+            <TextView
+                android:id="@+id/tvTokenCounter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Tokens: 0"
+                android:textColor="#8B949E"
+                android:textSize="11sp"
+                android:gravity="end"/>
         </LinearLayout>
 
         <!-- TAB 3: VISUAL UI BUILDER (SKETCHWARE STYLE) -->
@@ -242,4 +253,39 @@
                     android:inputType="textPassword"
                     android:textColor="#E6EDF3"
                     android:textColorHint="#8B949E"
-                    
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textSize="12sp"/>
+
+                <Button
+                    android:id="@+id/btnSaveConfig"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="💾 Save Configuration Locally"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="#1F6FEB"
+                    android:textColor="#FFFFFF"/>
+
+                <!-- Mode selector: Architect / Code / Security Audit -->
+                <Spinner
+                    android:id="@+id/spAuditMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textSize="12sp"/>
+
+                <TextView
+                    android:id="@+id/tvAuditReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Audit report appears here..."
+                    android:textColor="#8B949E"
+                    android:fontFamily="monospace"
+                    android:textSize="11sp"/>
+            </LinearLayout>
+        </ScrollView>
+    </ViewFlipper>
+</LinearLayout>

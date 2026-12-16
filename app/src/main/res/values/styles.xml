@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NexusCodeAI" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#00FF9C</item>
+        <item name="colorPrimaryVariant">#00CC7D</item>
+        <item name="colorOnPrimary">#0D1117</item>
+        <item name="colorSecondary">#58A6FF</item>
+        <item name="android:colorBackground">#0D1117</item>
+        <item name="colorSurface">#161B22</item>
+        <item name="colorOnSurface">#E6EDF3</item>
+        <item name="android:textColor">#E6EDF3</item>
+        <item name="android:windowBackground">#0D1117</item>
+    </style>
+</resources>

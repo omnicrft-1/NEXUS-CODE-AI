@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://android.com"
+    xmlns:app="http://android.com"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0D1117">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="⚡ NEXUS CODE AI — Workstation"
+        android:textColor="#00FF9C"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:padding="12dp"
+        android:background="#161B22"/>
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#161B22"
+        app:tabMode="scrollable"
+        app:tabTextColor="#8B949E"
+        app:tabSelectedTextColor="#00FF9C"
+        app:tabIndicatorColor="#00FF9C" />
+
+    <ViewFlipper
+        android:id="@+id/viewFlipper"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- TAB 1: OFFLINE APK & URL INSPECTOR -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <Button
+                android:id="@+id/btnPickFile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="📂 Pick APK / ZIP / Source File (Offline)"
+                android:backgroundTint="#238636"
+                android:textColor="#FFFFFF"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
+
+                <EditText
+                    android:id="@+id/etUrl"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="https://... (Scan URL)"
+                    android:textColor="#E6EDF3"
+                    android:textColorHint="#8B949E"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textSize="13sp"/>
+
+                <Button
+                    android:id="@+id/btnScanUrl"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Scan"
+                    android:layout_marginStart="6dp"
+                    android:backgroundTint="#1F6FEB"
+                    android:textColor="#FFFFFF"/>
+            </LinearLayout>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="10dp"
+                android:background="#161B22"
+                android:padding="10dp">
+
+                <TextView
+                    android:id="@+id/tvInspectionReport"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ready for 100% offline local inspection..."
+                    android:textColor="#00FF9C"
+                    android:fontFamily="monospace"
+                    android:textSize="12sp"/>
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- TAB 2: HYBRID AI CHAT + MANUAL CODE EDITOR -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <EditText
+                android:id="@+id/etPrompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Ask AI to write code or explain..."
+                android:textColor="#E6EDF3"
+                android:textColorHint="#8B949E"
+                android:background="#161B22"
+                android:padding="10dp"
+                android:textSize="13sp"/>
+
+            <Button
+                android:id="@+id/btnGenerate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="🤖 Generate via Custom AI API"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#1F6FEB"
+                android:textColor="#FFFFFF"/>
+
+            <EditText
+                android:id="@+id/etCodeEditor"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="8dp"
+                android:gravity="top|start"
+                android:background="#161B22"
+                android:textColor="#E6EDF3"
+                android:fontFamily="monospace"
+                android:textSize="12sp"
+                android:padding="10dp"
+                android:text="// AI generated or manual XML/Java code appears here..."/>
+        </LinearLayout>
+
+        <!-- TAB 3: VISUAL UI BUILDER (SKETCHWARE STYLE) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Tap widgets below to build Android XML layout:"
+                android:textColor="#8B949E"
+                android:layout_marginBottom="10dp"/>
+
+            <Button
+                android:id="@+id/btnAddButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ Add Button Widget"
+                android:backgroundTint="#21262D"
+                android:textColor="#00FF9C"/>
+
+            <Button
+                android:id="@+id/btnAddTextView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ Add TextView Widget"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#21262D"
+                android:textColor="#00FF9C"/>
+
+            <Button
+                android:id="@+id/btnAddEditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ Add EditText Input Widget"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#21262D"
+                android:textColor="#00FF9C"/>
+
+            <Button
+                android:id="@+id/btnAddLinearLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ Add LinearLayout Container"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#21262D"
+                android:textColor="#00FF9C"/>
+        </LinearLayout>
+
+        <!-- TAB 4: BYO API, SERVER & ROOT/DEVICE HUB -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvDeviceStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Checking Device Privilege..."
+                    android:textColor="#00FF9C"
+                    android:fontFamily="monospace"
+                    android:layout_marginBottom="12dp"/>
+
+                <EditText
+                    android:id="@+id/etCustomBaseUrl"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="API URL (OpenAI / Groq / Ollama)"
+                    android:text="https://openai.com"
+                    android:textColor="#E6EDF3"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:textSize="12sp"/>
+
+                <EditText
+                    android:id="@+id/etModelName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Model Name (e.g. gpt-4o-mini, llama3)"
+                    android:text="gpt-4o-mini"
+                    android:textColor="#E6EDF3"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <EditText
+                    android:id="@+id/etApiKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Your API Key (Stored Locally)"
+                    android:inputType="textPassword"
+                    android:textColor="#E6EDF3"
+                    android:textColorHint="#8B949E"
+                    android:background="#161B22"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <Button
+                    android:id="@+id/btnSaveConfig"
+                    android:layout_width="match_parent"
+                  

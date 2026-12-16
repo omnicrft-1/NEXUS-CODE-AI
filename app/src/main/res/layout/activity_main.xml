@@ -9,9 +9,9 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⚡ NEXUS CODE AI — Workstation"
+        android:text="⚡ NEXUS CODE AI — Universal Engine"
         android:textColor="#00FF9C"
-        android:textSize="17sp"
+        android:textSize="16sp"
         android:textStyle="bold"
         android:padding="12dp"
         android:background="#161B22"/>
@@ -32,7 +32,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- TAB 1: OFFLINE APK & URL INSPECTOR -->
+        <!-- TAB 1: OFFLINE APK, UNITY & URL INSPECTOR -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -43,7 +43,7 @@
                 android:id="@+id/btnPickFile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="📂 Pick APK / ZIP / Source File (Offline)"
+                android:text="📂 Inspect APK / ZIP / Unity / Source File"
                 android:backgroundTint="#238636"
                 android:textColor="#FFFFFF"/>
 
@@ -58,7 +58,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="https://... (Scan URL)"
+                    android:hint="https://github.com... or Web URL"
                     android:textColor="#E6EDF3"
                     android:textColorHint="#8B949E"
                     android:background="#161B22"
@@ -93,18 +93,25 @@
             </ScrollView>
         </LinearLayout>
 
-        <!-- TAB 2: HYBRID AI CHAT + MANUAL CODE EDITOR -->
+        <!-- TAB 2: ZERO-HALLUCINATION UNIVERSAL AI STUDIO -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:padding="12dp">
 
+            <Spinner
+                android:id="@+id/spProjectTarget"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:background="#161B22"
+                android:layout_marginBottom="6dp"/>
+
             <EditText
                 android:id="@+id/etPrompt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Ask AI to write code or explain..."
+                android:hint="Describe Android App, Website, or Unity Game..."
                 android:textColor="#E6EDF3"
                 android:textColorHint="#8B949E"
                 android:background="#161B22"
@@ -115,7 +122,7 @@
                 android:id="@+id/btnGenerate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="🤖 Generate via Custom AI API"
+                android:text="🛡️ Generate Verified Code (Anti-Hallucination)"
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#1F6FEB"
                 android:textColor="#FFFFFF"/>
@@ -131,7 +138,7 @@
                 android:fontFamily="monospace"
                 android:textSize="12sp"
                 android:padding="10dp"
-                android:text="// AI generated or manual XML/Java code appears here..."/>
+                android:text="// Verified code appears here..."/>
         </LinearLayout>
 
         <!-- TAB 3: VISUAL UI BUILDER (SKETCHWARE STYLE) -->
@@ -144,7 +151,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Tap widgets below to build Android XML layout:"
+                android:text="Tap widgets to insert into Code Studio:"
                 android:textColor="#8B949E"
                 android:layout_marginBottom="10dp"/>
 
@@ -169,7 +176,7 @@
                 android:id="@+id/btnAddEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="+ Add EditText Input Widget"
+                android:text="+ Add EditText Input"
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#21262D"
                 android:textColor="#00FF9C"/>
@@ -184,7 +191,7 @@
                 android:textColor="#00FF9C"/>
         </LinearLayout>
 
-        <!-- TAB 4: BYO API, SERVER & ROOT/DEVICE HUB -->
+        <!-- TAB 4: BYO API, SERVER & DEVICE PRIVILEGE -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -208,7 +215,7 @@
                     android:id="@+id/etCustomBaseUrl"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="API URL (OpenAI / Groq / Ollama)"
+                    android:hint="API Endpoint URL"
                     android:text="https://openai.com"
                     android:textColor="#E6EDF3"
                     android:background="#161B22"
@@ -219,7 +226,7 @@
                     android:id="@+id/etModelName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Model Name (e.g. gpt-4o-mini, llama3)"
+                    android:hint="Model (e.g. deepseek-coder, qwen-coder, gpt-4o-mini)"
                     android:text="gpt-4o-mini"
                     android:textColor="#E6EDF3"
                     android:background="#161B22"
@@ -235,12 +242,4 @@
                     android:inputType="textPassword"
                     android:textColor="#E6EDF3"
                     android:textColorHint="#8B949E"
-                    android:background="#161B22"
-                    android:padding="10dp"
-                    android:layout_marginTop="8dp"
-                    android:textSize="12sp"/>
-
-                <Button
-                    android:id="@+id/btnSaveConfig"
-                    android:layout_width="match_parent"
-                  
+                    

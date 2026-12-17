@@ -1,0 +1,238 @@
+{
+  "schema": "nexus-catalog-v1",
+  "app": "NEXUS CODE AI",
+  "version": "4.5.0",
+  "description": "Open-Source AI & Tool Repository Catalog for NEXUS CODE AI. One-click import of verified models, self-hosted agents, and game/app toolchains into the app.",
+  "updated_at": "2026-12-17",
+  "categories": [
+    {
+      "id": "ai-models",
+      "name": "Open-Source AI Models",
+      "description": "Verified open-weight LLMs and code models usable as backend endpoints (OpenAI-compatible API).",
+      "items": [
+        {
+          "id": "deepseek-v3",
+          "name": "DeepSeek-V3",
+          "provider": "DeepSeek",
+          "type": "llm",
+          "capabilities": ["code", "chat", "reasoning"],
+          "context_window": 128000,
+          "official_download": "https://github.com/deepseek-ai/DeepSeek-V3",
+          "api_endpoint": "https://api.deepseek.com/v1/chat/completions",
+          "notes": "State-of-the-art open-weight MoE model, strong coding and reasoning."
+        },
+        {
+          "id": "deepseek-r1",
+          "name": "DeepSeek-R1",
+          "provider": "DeepSeek",
+          "type": "reasoning",
+          "capabilities": ["reasoning", "math", "code", "chain-of-thought"],
+          "context_window": 128000,
+          "official_download": "https://github.com/deepseek-ai/DeepSeek-R1",
+          "api_endpoint": "https://api.deepseek.com/v1/chat/completions",
+          "notes": "Reasoning model with visible chain-of-thought; excellent for architecture and debugging."
+        },
+        {
+          "id": "qwen-2.5-coder",
+          "name": "Qwen-2.5-Coder",
+          "provider": "Qwen (Alibaba)",
+          "type": "code-llm",
+          "capabilities": ["code", "chat"],
+          "context_window": 128000,
+          "official_download": "https://github.com/QwenLM/Qwen2.5-Coder",
+          "api_endpoint": "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation",
+          "notes": "Dedicated code model; strong across 90+ programming languages."
+        },
+        {
+          "id": "llama-3.3",
+          "name": "Llama-3.3",
+          "provider": "Meta",
+          "type": "llm",
+          "capabilities": ["chat", "code", "reasoning"],
+          "context_window": 128000,
+          "official_download": "https://github.com/meta-llama/llama-models",
+          "api_endpoint": null,
+          "notes": "Community-standard open-weight foundation model."
+        },
+        {
+          "id": "gemma",
+          "name": "Gemma",
+          "provider": "Google",
+          "type": "llm",
+          "capabilities": ["chat", "code"],
+          "context_window": 8192,
+          "official_download": "https://github.com/google/gemma",
+          "api_endpoint": null,
+          "notes": "Lightweight open model from Google, good for on-device and edge tasks."
+        },
+        {
+          "id": "whiterabbitneo",
+          "name": "WhiteRabbitNeo",
+          "provider": "WhiteRabbitNeo",
+          "type": "security-llm",
+          "capabilities": ["security-audit", "defensive-threat-modeling", "vulnerability-analysis"],
+          "context_window": 16384,
+          "official_download": "https://github.com/WhiteRabbitNeo/WhiteRabbitNeo",
+          "api_endpoint": null,
+          "notes": "Open-source defensive security model for authorized bug bounty and threat modeling research only."
+        },
+        {
+          "id": "lily-cybersecurity",
+          "name": "Lily-Cybersecurity",
+          "provider": "Lily AI",
+          "type": "security-llm",
+          "capabilities": ["security-audit", "defensive-threat-modeling"],
+          "context_window": 8192,
+          "official_download": "https://github.com/Lily-AI/Lily-Cybersecurity",
+          "api_endpoint": null,
+          "notes": "Defensive cybersecurity assistant for vulnerability scanning and remediation guidance."
+        }
+      ]
+    },
+    {
+      "id": "self-hosted-agents",
+      "name": "Self-Hosted AI Agents",
+      "description": "Local-first agents and orchestrators you can run yourself with zero server cost.",
+      "items": [
+        {
+          "id": "openclaw",
+          "name": "OpenClaw",
+          "type": "agent-framework",
+          "description": "Open-source autonomous agent framework for local task automation.",
+          "official_download": "https://github.com/OpenClaw/OpenClaw",
+          "api_endpoint": null,
+          "notes": "Self-hosted agent; integrate via the Automation skill."
+        },
+        {
+          "id": "hermes",
+          "name": "Hermes",
+          "type": "agent",
+          "description": "Local AI agent runner with tool-calling and function execution.",
+          "official_download": "https://github.com/Noahmnance/Hermes",
+          "api_endpoint": null,
+          "notes": "Runs locally; suitable for offline code generation pipelines."
+        },
+        {
+          "id": "n8n",
+          "name": "n8n",
+          "type": "workflow-orchestrator",
+          "description": "Fair-code workflow automation and node orchestration.",
+          "official_download": "https://github.com/n8n-io/n8n",
+          "api_endpoint": null,
+          "notes": "Self-hosted workflow engine; connect AI skills as nodes."
+        },
+        {
+          "id": "rakazo",
+          "name": "Rakazo",
+          "type": "agent",
+          "description": "Open-source autonomous coding agent for local repositories.",
+          "official_download": "https://github.com/Rakazo/Rakazo",
+          "api_endpoint": null,
+          "notes": "Local coding agent for repo-level tasks."
+        },
+        {
+          "id": "ollama",
+          "name": "Ollama",
+          "type": "model-runner",
+          "description": "Run LLMs locally with an OpenAI-compatible API on your machine.",
+          "official_download": "https://github.com/ollama/ollama",
+          "api_endpoint": "http://localhost:11434/v1/chat/completions",
+          "notes": "Configure base_url as http://<your-pc-ip>:11434/v1 in Tab 5 Server/API."
+        }
+      ]
+    },
+    {
+      "id": "game-toolchains",
+      "name": "Game & App Toolchains",
+      "description": "Official SDKs and toolchain download links for native game engine projects.",
+      "items": [
+        {
+          "id": "unreal-engine",
+          "name": "Unreal Engine 5",
+          "engine": "Unreal Engine",
+          "type": "sdk",
+          "official_download": "https://www.unrealengine.com/download",
+          "api_endpoint": null,
+          "notes": "UE5 source and binaries. Use with C++ Actor/Character templates in the app."
+        },
+        {
+          "id": "unity",
+          "name": "Unity Editor",
+          "engine": "Unity",
+          "type": "sdk",
+          "official_download": "https://unity.com/download",
+          "api_endpoint": null,
+          "notes": "Unity Hub + Editor. Use with C# MonoBehaviour/ScriptableObject/ShaderLab templates."
+        },
+        {
+          "id": "roblox-studio",
+          "name": "Roblox Studio",
+          "engine": "Roblox Studio",
+          "type": "sdk",
+          "official_download": "https://create.roblox.com/docs",
+          "api_endpoint": null,
+          "notes": "Luau development environment. Use with Roblox Luau templates."
+        },
+        {
+          "id": "godot",
+          "name": "Godot Engine",
+          "engine": "Godot Engine",
+          "type": "sdk",
+          "official_download": "https://godotengine.org/download",
+          "api_endpoint": null,
+          "notes": "Godot 4.x editor. Use with GDScript scene templates."
+        },
+        {
+          "id": "android-studio",
+          "name": "Android Studio",
+          "engine": "Android",
+          "type": "sdk",
+          "official_download": "https://developer.android.com/studio",
+          "api_endpoint": null,
+          "notes": "Official Android IDE and SDK. Use with Android Java/Kotlin/XML templates."
+        }
+      ]
+    },
+    {
+      "id": "defensive-security",
+      "name": "Authorized Defensive Security",
+      "description": "Open-source defensive security models and platforms for authorized bug bounty / threat modeling research (HackerOne / Bugcrowd scope only).",
+      "items": [
+        {
+          "id": "whiterabbitneo",
+          "name": "WhiteRabbitNeo",
+          "type": "security-llm",
+          "capabilities": ["security-audit", "defensive-threat-modeling", "vulnerability-analysis"],
+          "official_download": "https://github.com/WhiteRabbitNeo/WhiteRabbitNeo",
+          "api_endpoint": null,
+          "notes": "Authorized defensive research only. Blocks unauthorized exploitation payloads."
+        },
+        {
+          "id": "lily-cybersecurity",
+          "name": "Lily-Cybersecurity",
+          "type": "security-llm",
+          "capabilities": ["security-audit", "defensive-threat-modeling"],
+          "official_download": "https://github.com/Lily-AI/Lily-Cybersecurity",
+          "api_endpoint": null,
+          "notes": "Defensive vulnerability scanning and remediation guidance."
+        },
+        {
+          "id": "hackerone",
+          "name": "HackerOne",
+          "type": "bug-bounty-platform",
+          "official_download": "https://www.hackerone.com",
+          "api_endpoint": "https://api.hackerone.com",
+          "notes": "Authorized vulnerability disclosure platform. Always confirm program scope before testing."
+        },
+        {
+          "id": "bugcrowd",
+          "name": "Bugcrowd",
+          "type": "bug-bounty-platform",
+          "official_download": "https://www.bugcrowd.com",
+          "api_endpoint": null,
+          "notes": "Authorized vulnerability disclosure platform. Confirm scope before testing."
+        }
+      ]
+    }
+  ]
+}

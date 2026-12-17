@@ -52,7 +52,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- TAB 1: OFFLINE APK, UNITY & URL INSPECTOR -->
+        <!-- TAB 1: OFFLINE APK, UNITY &amp; URL INSPECTOR -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -209,6 +209,43 @@
                 android:layout_marginTop="6dp"
                 android:backgroundTint="?attr/ncAccentBlue"
                 android:textColor="?attr/ncAccentText"/>
+
+            <!-- Autonomous Skill Creator &amp; Bug Bounty Auditor -->
+            <Button
+                android:id="@+id/btnAutoGenerateSkill"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="⚡ Create &amp; Auto-Generate Skill"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="?attr/ncAccent"
+                android:textColor="?attr/ncAccentText"/>
+
+            <CheckBox
+                android:id="@+id/cbBugBountyMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🛡️ Bug Bounty &amp; Vuln Auditor (authorized scope only)"
+                android:textColor="?attr/ncTextBright"
+                android:layout_marginTop="10dp"/>
+
+            <Button
+                android:id="@+id/btnGenerateBugReport"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="📄 Generate Bug Bounty Report (Markdown)"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#FF5A1F"
+                android:textColor="#FFFFFF"/>
+
+            <TextView
+                android:id="@+id/tvBugReport"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Bug bounty report appears here..."
+                android:textColor="?attr/ncTextMuted"
+                android:fontFamily="monospace"
+                android:textSize="11sp"/>
 
             <EditText
                 android:id="@+id/etCodeEditor"
@@ -371,6 +408,26 @@
                     android:layout_marginStart="8dp"
                     android:backgroundTint="#21262D"
                     android:textColor="#FF8080"/>
+
+                <Button
+                    android:id="@+id/btnLoadSandbox3D"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="3D WebGL Template"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="?attr/ncAccent"
+                    android:textColor="?attr/ncAccentText"/>
+
+                <Button
+                    android:id="@+id/btnLoadSandbox2D"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="2D Physics Template"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="?attr/ncAccentBlue"
+                    android:textColor="?attr/ncAccentText"/>
             </LinearLayout>
 
             <WebView
@@ -391,7 +448,7 @@
                 android:gravity="end"/>
         </LinearLayout>
 
-        <!-- TAB 5: BYO API, SERVER & DEVICE PRIVILEGE -->
+        <!-- TAB 5: BYO API, SERVER &amp; DEVICE PRIVILEGE -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"

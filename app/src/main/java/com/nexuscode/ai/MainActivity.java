@@ -64,15 +64,16 @@ public class MainActivity extends AppCompatActivity {
     private ViewFlipper viewFlipper;
     private TabLayout tabLayout;
     private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport,
-            tvSyncStatus, tvSandboxStatus, tvTgStatus, tvGitHubStatus;
+            tvSyncStatus, tvSandboxStatus, tvTgStatus, tvGitHubStatus, tvBugReport;
     private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey,
             etSandboxHtml, etTgBotToken, etTgChatId, etTgRelay,
             etGitHubPat, etGitHubRepo, etGitHubWorkflow;
     private Spinner spProjectTarget, spAuditMode, spProjectSelector;
     private LinearLayout llPreview;
     private Button btnNewProject, btnSaveOutput, btnSaveSkill, btnLoadSandbox, btnClearSandbox,
-            btnThemeToggle, btnTgTest, btnBackupTg, btnGitHubPush, btnGitHubBuild;
-    private CheckBox cbLearnMode;
+            btnThemeToggle, btnTgTest, btnBackupTg, btnGitHubPush, btnGitHubBuild,
+            btnAutoGenerateSkill, btnGenerateBugReport, btnLoadSandbox3D, btnLoadSandbox2D;
+    private CheckBox cbLearnMode, cbBugBountyMode;
     private WebView webViewSandbox;
     private SharedPreferences prefs;
     private ProjectStorageManager storage;
@@ -85,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean doubleBackToExit = false;
     private boolean isDarkTheme = true;
     private boolean learnMode = false;
+    private boolean bugBountyMode = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -138,7 +140,13 @@ public class MainActivity extends AppCompatActivity {
         btnBackupTg = findViewById(R.id.btnBackupTg);
         btnGitHubPush = findViewById(R.id.btnGitHubPush);
         btnGitHubBuild = findViewById(R.id.btnGitHubBuild);
+        btnAutoGenerateSkill = findViewById(R.id.btnAutoGenerateSkill);
+        btnGenerateBugReport = findViewById(R.id.btnGenerateBugReport);
+        btnLoadSandbox3D = findViewById(R.id.btnLoadSandbox3D);
+        btnLoadSandbox2D = findViewById(R.id.btnLoadSandbox2D);
         cbLearnMode = findViewById(R.id.cbLearnMode);
+        cbBugBountyMode = findViewById(R.id.cbBugBountyMode);
+        tvBugReport = findViewById(R.id.tvBugReport);
         webViewSandbox = findViewById(R.id.webViewSandbox);
 
         setupTabs();
@@ -146,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
         setupProjectSelector();
         setupAuditModeSelector();
         setupLearnMode();
+        setupBugBountyMode();
         setupLiveTokenCounter();
         loadSavedSettings();
         checkDevicePrivileges();
@@ -242,6 +251,8 @@ public class MainActivity extends AppCompatActivity {
             ProjectStorageManager.TYPE_WEB_PWA,
             ProjectStorageManager.TYPE_UNITY,
             ProjectStorageManager.TYPE_ROBLOX,
+            ProjectStorageManager.TYPE_UNREAL,
+            ProjectStorageManager.TYPE_GODOT,
             ProjectStorageManager.TYPE_PYTHON,
             ProjectStorageManager.TYPE_NODE
         };
@@ -296,6 +307,16 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** Interactive Bug Bounty & Vulnerability Auditor mode (authorized scope only). */
+    private void setupBugBountyMode() {
+        bugBountyMode = prefs.getBoolean("bug_bounty_mode", false);
+        cbBugBountyMode.setChecked(bugBountyMode);
+        cbBugBountyMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            bugBountyMode = isChecked;
+            prefs.edit().putBoolean("bug_bounty_mode", isChecked).apply();
+        });
+    }
+
     /** Save the AI Studio editor output to a file inside the current project, then back up memory to Telegram. */
     private void saveOutputToProject() {
         if (currentProjectName == null) {
@@ -313,6 +334,8 @@ public class MainActivity extends AppCompatActivity {
         else if (target.startsWith("Android")) ext = ".java";
         else if (target.startsWith("Unity")) ext = ".cs";
         else if (target.startsWith("Roblox")) ext = ".luau";
+        else if (target.startsWith("Unreal")) ext = ".cpp";
+        else if (target.startsWith("Godot")) ext = ".gd";
         else if (target.startsWith("Python")) ext = ".py";
         else if (target.startsWith("Node")) ext = ".js";
 
@@ -373,6 +396,93 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** Autonomous Skill Creator: converts a user goal into a structured JSON skill. */
+    private void createAutoGenerateSkillDialog() {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(24, 24, 24, 24);
+
+        EditText etGoal = new EditText(this);
+        etGoal.setHint("Describe the skill goal (e.g. UE5 Lumen material setup)");
+        etGoal.setTextColor(0xFF1A1A1A);
+        etGoal.setTextSize(14);
+
+        container.addView(etGoal);
+
+        new AlertDialog.Builder(this)
+            .setTitle("Create & Auto-Generate Skill")
+            .setView(container)
+            .setPositiveButton("Generate", (dialog, which) -> {
+                String goal = etGoal.getText().toString().trim();
+                if (goal.isEmpty()) {
+                    Toast.makeText(this, "Enter a skill goal", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String prompt = "Convert this goal into a NEXUS skill JSON: " + goal;
+                String target = spProjectTarget.getSelectedItem().toString();
+                if (bugBountyMode) {
+                    target = "Bug Bounty & Vuln Auditor";
+                }
+                generateVerifiedCodeWithPrompt(prompt, target, true);
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    /**
+     * BugBountySuite: generate an authorized defensive bug bounty report in Markdown from the
+     * current inspector/URL findings. Strictly defensive — no exploitation payloads.
+     */
+    private void generateBugBountyReport() {
+        String scope = etUrl.getText().toString().trim();
+        if (scope.isEmpty()) {
+            tvBugReport.setText("Enter a target URL/scope in the Inspector URL field first.");
+            return;
+        }
+        String findings = tvInspectionReport.getText().toString().trim();
+        String report = "# 🛡️ NEXUS Bug Bounty & Vulnerability Report\n\n"
+            + "## Scope (Authorized Only)\n"
+            + "- Target: " + escapeMarkdown(scope) + "\n"
+            + "- Platform: HackerOne / Bugcrowd (authorized programs only)\n"
+            + "- Mode: Defensive threat modeling — no exploitation payloads\n\n"
+            + "## Vulnerability Summary\n"
+            + "Automated static findings from NEXUS offline inspector (local, zero-server):\n\n"
+            + "```\n" + escapeMarkdown(findings) + "\n```\n\n"
+            + "## Severity (CVSS v3.1)\n"
+            + "- Assigned by auditor after manual review of static evidence.\n"
+            + "- Score and vector to be filled in by the authorized researcher.\n\n"
+            + "## Static Evidence\n"
+            + "Collected locally via ZipInputStream archive scan and URL header/TLS scan. "
+            + "No data leaves the device except optional Telegram vault backup.\n\n"
+            + "## Recommended Code Patch\n"
+            + "Apply defensive fixes (input validation, output encoding, HTTPS enforcement, "
+            + "secret removal, least-privilege permissions) based on the findings above.\n\n"
+            + "---\n*Generated by NEXUS CODE AI v4.5.0 — Authorized defensive research only.*";
+        tvBugReport.setText(report);
+        Toast.makeText(this, "Bug bounty report generated (Markdown)", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Generate code with an explicit prompt + target (used by Autonomous Skill Forge).
+     * When isSkill is true, wraps the result as a skill and offers to save it.
+     */
+    private void generateVerifiedCodeWithPrompt(String prompt, String target, boolean isSkill) {
+        // Reuse the generation pipeline: set prompt, target, then run.
+        etPrompt.setText(prompt);
+        for (int i = 0; i < spProjectTarget.getAdapter().getCount(); i++) {
+            if (spProjectTarget.getAdapter().getItem(i).toString().equals(target)) {
+                spProjectTarget.setSelection(i);
+                break;
+            }
+        }
+        generateVerifiedCode();
+        if (isSkill) {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                saveAsReusableSkill();
+            }, 800);
+        }
+    }
+
     /**
      * Engine-specific system prompt that forces the model to emit real, compilable
      * code with zero placeholders, anti-hallucination guarded.
@@ -397,20 +507,34 @@ public class MainActivity extends AppCompatActivity {
             case "Unity Engine (C# + MCP)":
                 return "You are a Unity engineer. Output ONLY real C# scripts for Unity "
                     + "(MonoBehaviour, ScriptableObject, UI Toolkit) plus Unity MCP server integration "
-                    + "code where applicable. Include real class bodies and method implementations. "
-                    + "No placeholders, no 'TODO', no pseudocode.";
+                    + "code where applicable. Output URP/HDRP ShaderLab shaders and Prefab/YAML scene "
+                    + "hierarchy snippets when relevant. Include real class bodies and method "
+                    + "implementations. No placeholders, no 'TODO', no pseudocode.";
             case "Unreal Engine (C++ / Blueprints)":
-                return "You are an Unreal Engine engineer. Output ONLY real C++ for Unreal Engine "
-                    + "(Actor/Component classes, .h and .cpp with real implementations) and Blueprint "
-                    + "structure descriptions. No placeholders, no 'TODO', no pseudocode functions.";
+                return "You are a Unreal Engine 5 engineer. Output ONLY real UE5 C++: Actor/Character "
+                    + "classes with .h and .cpp, GENERATED_BODY(), UFUNCTION/UPROPERTY specifiers, "
+                    + "component setup (SpringArm, Camera, Movement). Also output Blueprint node logic "
+                    + "graphs as JSON/text specs, PBR Material/Shader HLSL snippets, Niagara VFX "
+                    + "parameter sets, and Lumen/Physics configuration. Target UE5.3+. Every function "
+                    + "must have a real body. No placeholders, no 'TODO', no pseudocode functions.";
             case "Godot Engine (GDScript)":
                 return "You are a Godot engineer. Output ONLY real GDScript for Godot 4.x "
                     + "with @export/@tool annotations where appropriate, plus scene/node setup "
-                    + "instructions. Real method bodies only — no placeholders, no 'TODO'.";
+                    + "instructions (.gd and .tscn). Include 2D/3D physics (CharacterBody2D/3D, "
+                    + "CollisionShape2D, Sprite2D). Real method bodies only — no placeholders, no 'TODO'.";
             case "n8n / OpenClaw / Hermes Automation":
                 return "You are an automation engineer. Output ONLY executable n8n workflow JSON, "
                     + "OpenClaw node definitions, or Hermes automation configurations. Valid JSON "
                     + "with real node logic — no placeholders, no 'TODO'.";
+            case "Bug Bounty & Vuln Auditor":
+                return "You are an authorized defensive security auditor. Perform threat modeling and "
+                    + "vulnerability analysis strictly for authorized defensive research "
+                    + "(HackerOne / Bugcrowd scope only). Output a structured Markdown report with: "
+                    + "Vulnerability Summary, Severity (CVSS v3.1 score + vector), Static Evidence "
+                    + "(file/line references, safe snippets only), and Recommended Code Patch "
+                    + "(defensive fix only). NEVER output working exploitation payloads, exploit code, "
+                    + "or instructions for unauthorized access. If a request is outside authorized "
+                    + "scope or asks for exploit generation, refuse and explain the policy.";
             default:
                 return "You are an expert software engineer. Output only real, compilable code. "
                     + "No placeholders, no 'TODO', no fake outputs.";
@@ -713,6 +837,8 @@ public class MainActivity extends AppCompatActivity {
         else if (target.startsWith("Android")) ext = ".java";
         else if (target.startsWith("Unity")) ext = ".cs";
         else if (target.startsWith("Roblox")) ext = ".luau";
+        else if (target.startsWith("Unreal")) ext = ".cpp";
+        else if (target.startsWith("Godot")) ext = ".gd";
         else if (target.startsWith("Python")) ext = ".py";
         else if (target.startsWith("Node")) ext = ".js";
         String path = "generated/nexus_output" + ext;
@@ -794,6 +920,50 @@ public class MainActivity extends AppCompatActivity {
             webViewSandbox.loadUrl("about:blank");
         }
         tvSandboxStatus.setText("Sandbox cleared.");
+    }
+
+    /** Load a one-tap starter template into the sandbox (3D WebGL/Three.js or 2D Physics). */
+    private void loadSandboxTemplate(String kind) {
+        String html;
+        if ("3d".equals(kind)) {
+            html = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+                + "<title>Nexus 3D Sandbox</title>\n"
+                + "<style>body{margin:0;overflow:hidden;background:#090d16;color:#e6edf3;font-family:sans-serif}canvas{display:block}#ui{position:absolute;top:10px;left:10px;pointer-events:none;padding:10px;background:rgba(0,0,0,0.4);border-radius:8px;pointer-events:auto}</style>\n"
+                + "</head><body>\n"
+                + "<div id=\"ui\"><strong>3D WebGL / Three.js Sandbox</strong><br>One-tap playable lighting, camera &amp; geometry test.</div>\n"
+                + "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js\"></script>\n"
+                + "<script>\n"
+                + "const scene = new THREE.Scene(); scene.background = new THREE.Color(0x090d16);\n"
+                + "const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100); camera.position.set(0,2,6);\n"
+                + "const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);\n"
+                + "const light = new THREE.DirectionalLight(0x00ff9c, 2); light.position.set(5,5,5); scene.add(light);\n"
+                + "scene.add(new THREE.AmbientLight(0x404040, 0.6));\n"
+                + "const geo = new THREE.TorusKnotGeometry(1,0.3,100,16); const mat = new THREE.MeshStandardMaterial({color:0x38bdf8,metalness:0.6,roughness:0.2});\n"
+                + "const mesh = new THREE.Mesh(geo, mat); scene.add(mesh);\n"
+                + "function animate(t){ requestAnimationFrame(animate); mesh.rotation.x=t*0.001; mesh.rotation.y=t*0.001; renderer.render(scene,camera); }\n"
+                + "animate(performance.now());\n"
+                + "window.onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);};\n"
+                + "</script></body></html>\n";
+        } else {
+            html = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+                + "<title>Nexus 2D Physics Sandbox</title>\n"
+                + "<style>body{margin:0;background:#090d16;color:#e6edf3;font-family:sans-serif;overflow:hidden}canvas{display:block;margin:auto;background:#111827;border:2px solid #1f2937}#ui{position:absolute;top:10px;left:10px;padding:10px;background:rgba(0,0,0,0.4);border-radius:8px;pointer-events:none}</style>\n"
+                + "</head><body>\n"
+                + "<div id=\"ui\"><strong>2D Physics Sandbox</strong><br>One-tap rigid-body physics test.</div>\n"
+                + "<canvas id=\"c\"></canvas>\n"
+                + "<script>\n"
+                + "const c=document.getElementById('c');const ctx=c.getContext('2d');let W,H;\n"
+                + "function resize(){W=c.width=innerWidth;H=c.height=innerHeight;}resize();window.onresize=resize;\n"
+                + "class Ball{constructor(x,y,r,color){this.x=x;this.y=y;this.r=r;this.color=color;this.vx=(Math.random()-0.5)*6;this.vy=(Math.random()-0.5)*6;}\n"
+                + "update(){this.x+=this.vx;this.y+=this.vy;this.vy+=0.15;if(this.y+this.r>H){this.y=H-this.r;this.vy*=-0.6;}if(this.x+this.r>W||this.x-this.r<0){this.vx*=-0.8;}}\n"
+                + "draw(){ctx.fillStyle=this.color;ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);ctx.fill();}}\n"
+                + "const balls=[];for(let i=0;i<12;i++)balls.push(new Ball(Math.random()*W,Math.random()*H,18,'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0')));\n"
+                + "function loop(){ctx.clearRect(0,0,W,H);balls.forEach(b=>{b.update();b.draw();});requestAnimationFrame(loop);}loop();\n"
+                + "</script></body></html>\n";
+        }
+        etSandboxHtml.setText(html);
+        webViewSandbox.loadDataWithBaseURL("https://", html, "text/html", "UTF-8", null);
+        tvSandboxStatus.setText(kind.toUpperCase() + " starter template loaded — tap ▶ Load & Run.");
     }
 
     // -------------------------- Back button: OnBackPressedDispatcher --------------------------
@@ -953,6 +1123,11 @@ public class MainActivity extends AppCompatActivity {
         return u.contains("android.com");
     }
 
+    private static String escapeMarkdown(String s) {
+        if (s == null) return "";
+        return s.replace("`", "\\`").replace("|", "\\|");
+    }
+
     private void scanLiveUrlAsync(String url) {
         tvInspectionReport.setText("⏳ Scanning " + url + "...\n");
         new Thread(() -> {
@@ -999,11 +1174,16 @@ public class MainActivity extends AppCompatActivity {
                 Toast.LENGTH_LONG).show();
             return;
         }
-        final String target = spProjectTarget.getSelectedItem().toString();
+        final String target = bugBountyMode ? "Bug Bounty & Vuln Auditor"
+            : spProjectTarget.getSelectedItem().toString();
 
-        final String effectivePrompt = learnMode
+        final String effectivePrompt = bugBountyMode
+            ? "Authorized defensive security audit only. Target/scope: " + prompt
+                + "\n\nProduce a structured defensive report (Vulnerability Summary, Severity CVSS, "
+                + "Static Evidence, Recommended Code Patch). No exploitation payloads."
+            : (learnMode
             ? prompt + "\n\nExplain step-by-step how this works before providing the code."
-            : prompt;
+            : prompt);
 
         etCodeEditor.setText("⏳ Generating verified code via " + model + " at " + baseUrl
             + " (temperature 0.2)...\n");
@@ -1279,6 +1459,12 @@ public class MainActivity extends AppCompatActivity {
         // Sandbox actions (Tab 4)
         btnLoadSandbox.setOnClickListener(v -> loadSandboxHtml());
         btnClearSandbox.setOnClickListener(v -> clearSandbox());
+        btnLoadSandbox3D.setOnClickListener(v -> loadSandboxTemplate("3d"));
+        btnLoadSandbox2D.setOnClickListener(v -> loadSandboxTemplate("2d"));
+
+        // AI Studio autonomous skill + bug bounty actions (Tab 2)
+        btnAutoGenerateSkill.setOnClickListener(v -> createAutoGenerateSkillDialog());
+        btnGenerateBugReport.setOnClickListener(v -> generateBugBountyReport());
 
         // Telegram vault actions (Tab 5)
         bindTelegramActions();

@@ -1,0 +1,15 @@
+<resources>
+    <!-- Dual-theme attribute tokens. Values are bound per-theme in styles.xml
+         so the whole layout can reference ?attr/nc* and flip between
+         Base44 Warm Light and Cyber Dark on a single toggle. -->
+    <attr name="ncBgDeep" format="color"/>
+    <attr name="ncSurface" format="color"/>
+    <attr name="ncCard" format="color"/>
+    <attr name="ncBorder" format="color"/>
+    <attr name="ncAccent" format="color"/>
+    <attr name="ncAccentBlue" format="color"/>
+    <attr name="ncAccentText" format="color"/>
+    <attr name="ncTextBright" format="color"/>
+    <attr name="ncTextMuted" format="color"/>
+    <attr name="ncEditBg" format="color"/>
+</resources>

@@ -4,27 +4,45 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#090D16">
+    android:background="?attr/ncBgDeep">
 
-    <TextView
+    <!-- Top bar: title + one-tap theme toggle -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⚡ NEXUS CODE AI — v3.0 Workstation"
-        android:textColor="#00FF9C"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:padding="14dp"
-        android:background="#0D1117"/>
+        android:background="?attr/ncSurface"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:text="⚡ NEXUS CODE AI — v4.0 IDE"
+            android:textColor="?attr/ncAccent"
+            android:textSize="16sp"
+            android:textStyle="bold"/>
+
+        <Button
+            android:id="@+id/btnThemeToggle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="🌓 Theme"
+            android:backgroundTint="?attr/ncAccent"
+            android:textColor="?attr/ncAccentText"
+            android:textSize="13sp"/>
+    </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#111827"
+        android:background="?attr/ncSurface"
         app:tabMode="scrollable"
-        app:tabTextColor="#8B949E"
-        app:tabSelectedTextColor="#38BDF8"
-        app:tabIndicatorColor="#00FF9C"
+        app:tabTextColor="?attr/ncTextMuted"
+        app:tabSelectedTextColor="?attr/ncAccentBlue"
+        app:tabIndicatorColor="?attr/ncAccent"
         app:tabIndicatorFullWidth="false"
         app:tabRippleColor="#33FFFFFF" />
 
@@ -62,9 +80,9 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:hint="https://github.com... or Web URL"
-                    android:textColor="#E6EDF3"
-                    android:textColorHint="#8B949E"
-                    android:background="#0D1117"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
                     android:padding="10dp"
                     android:textSize="13sp"/>
 
@@ -74,15 +92,15 @@
                     android:layout_height="wrap_content"
                     android:text="Scan"
                     android:layout_marginStart="6dp"
-                    android:backgroundTint="#1F6FEB"
-                    android:textColor="#FFFFFF"/>
+                    android:backgroundTint="?attr/ncAccentBlue"
+                    android:textColor="?attr/ncAccentText"/>
             </LinearLayout>
 
             <ScrollView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginTop="10dp"
-                android:background="#0D1117"
+                android:background="?attr/ncEditBg"
                 android:padding="10dp">
 
                 <TextView
@@ -90,7 +108,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Ready for 100% offline local inspection..."
-                    android:textColor="#00FF9C"
+                    android:textColor="?attr/ncAccent"
                     android:fontFamily="monospace"
                     android:textSize="12sp"/>
             </ScrollView>
@@ -108,7 +126,7 @@
                 android:id="@+id/spProjectTarget"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
-                android:background="#0D1117"
+                android:background="?attr/ncEditBg"
                 android:layout_marginBottom="6dp"/>
 
             <EditText
@@ -116,9 +134,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="Describe Android App, Website, or Unity Game..."
-                android:textColor="#E6EDF3"
-                android:textColorHint="#8B949E"
-                android:background="#0D1117"
+                android:textColor="?attr/ncTextBright"
+                android:textColorHint="?attr/ncTextMuted"
+                android:background="?attr/ncEditBg"
                 android:padding="10dp"
                 android:textSize="13sp"/>
 
@@ -128,8 +146,8 @@
                 android:layout_height="wrap_content"
                 android:text="🛡️ Generate Verified Code (Anti-Hallucination)"
                 android:layout_marginTop="6dp"
-                android:backgroundTint="#1F6FEB"
-                android:textColor="#FFFFFF"/>
+                android:backgroundTint="?attr/ncAccent"
+                android:textColor="?attr/ncAccentText"/>
 
             <Button
                 android:id="@+id/btnCopyShare"
@@ -137,8 +155,17 @@
                 android:layout_height="wrap_content"
                 android:text="📋 Copy / Share Code"
                 android:layout_marginTop="6dp"
-                android:backgroundTint="#6E7681"
-                android:textColor="#FFFFFF"/>
+                android:backgroundTint="?attr/ncAccentBlue"
+                android:textColor="?attr/ncAccentText"/>
+
+            <!-- Interactive Learn Mode toggle -->
+            <CheckBox
+                android:id="@+id/cbLearnMode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎓 Step-by-Step Learn Mode"
+                android:textColor="?attr/ncTextBright"
+                android:layout_marginTop="10dp"/>
 
             <!-- Project storage actions -->
             <LinearLayout
@@ -153,7 +180,7 @@
                     android:layout_width="0dp"
                     android:layout_height="40dp"
                     android:layout_weight="1"
-                    android:background="#0D1117"/>
+                    android:background="?attr/ncEditBg"/>
 
                 <Button
                     android:id="@+id/btnNewProject"
@@ -171,9 +198,8 @@
                 android:layout_height="wrap_content"
                 android:text="💾 Save Output to Project File"
                 android:layout_marginTop="6dp"
-                android:backgroundTint="#00FF9C"
-                android:textColor="#090D16"
-                android:textStyle="bold"/>
+                android:backgroundTint="?attr/ncAccent"
+                android:textColor="?attr/ncAccentText"/>
 
             <Button
                 android:id="@+id/btnSaveSkill"
@@ -181,9 +207,8 @@
                 android:layout_height="wrap_content"
                 android:text="🧠 Save as Reusable Skill"
                 android:layout_marginTop="6dp"
-                android:backgroundTint="#38BDF8"
-                android:textColor="#090D16"
-                android:textStyle="bold"/>
+                android:backgroundTint="?attr/ncAccentBlue"
+                android:textColor="?attr/ncAccentText"/>
 
             <EditText
                 android:id="@+id/etCodeEditor"
@@ -191,8 +216,8 @@
                 android:layout_height="match_parent"
                 android:layout_marginTop="8dp"
                 android:gravity="top|start"
-                android:background="#0D1117"
-                android:textColor="#E6EDF3"
+                android:background="?attr/ncEditBg"
+                android:textColor="?attr/ncTextBright"
                 android:fontFamily="monospace"
                 android:textSize="12sp"
                 android:padding="10dp"
@@ -205,7 +230,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Tokens: 0"
-                android:textColor="#8B949E"
+                android:textColor="?attr/ncTextMuted"
                 android:textSize="11sp"
                 android:gravity="end"/>
         </LinearLayout>
@@ -222,7 +247,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Tap widgets to insert into Code Studio:"
-                android:textColor="#8B949E"
+                android:textColor="?attr/ncTextMuted"
                 android:layout_marginBottom="10dp"/>
 
             <Button
@@ -231,7 +256,7 @@
                 android:layout_height="wrap_content"
                 android:text="+ Add Button Widget"
                 android:backgroundTint="#21262D"
-                android:textColor="#00FF9C"/>
+                android:textColor="?attr/ncAccent"/>
 
             <Button
                 android:id="@+id/btnAddTextView"
@@ -240,7 +265,7 @@
                 android:text="+ Add TextView Widget"
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#21262D"
-                android:textColor="#00FF9C"/>
+                android:textColor="?attr/ncAccent"/>
 
             <Button
                 android:id="@+id/btnAddEditText"
@@ -249,7 +274,7 @@
                 android:text="+ Add EditText Input"
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#21262D"
-                android:textColor="#00FF9C"/>
+                android:textColor="?attr/ncAccent"/>
 
             <Button
                 android:id="@+id/btnAddLinearLayout"
@@ -258,7 +283,7 @@
                 android:text="+ Add LinearLayout Container"
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#21262D"
-                android:textColor="#00FF9C"/>
+                android:textColor="?attr/ncAccent"/>
 
             <Button
                 android:id="@+id/btnClearPreview"
@@ -273,14 +298,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Live Preview (renders instantly):"
-                android:textColor="#8B949E"
+                android:textColor="?attr/ncTextMuted"
                 android:layout_marginTop="10dp"/>
 
             <ScrollView
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:background="#0D1117"
+                android:background="?attr/ncEditBg"
                 android:padding="8dp">
 
                 <LinearLayout
@@ -303,7 +328,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Live Web &amp; 2D/3D Game Sandbox"
-                android:textColor="#00FF9C"
+                android:textColor="?attr/ncAccent"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 android:layout_marginBottom="8dp"/>
@@ -314,9 +339,9 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:hint="&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;body&gt;&lt;canvas id=&quot;c&quot;&gt;&lt;/canvas&gt;&lt;script&gt;...&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"
-                android:textColor="#E6EDF3"
-                android:textColorHint="#8B949E"
-                android:background="#0D1117"
+                android:textColor="?attr/ncTextBright"
+                android:textColorHint="?attr/ncTextMuted"
+                android:background="?attr/ncEditBg"
                 android:gravity="top|start"
                 android:fontFamily="monospace"
                 android:textSize="12sp"
@@ -335,9 +360,8 @@
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="▶ Load &amp; Run"
-                    android:backgroundTint="#38BDF8"
-                    android:textColor="#090D16"
-                    android:textStyle="bold"/>
+                    android:backgroundTint="?attr/ncAccentBlue"
+                    android:textColor="?attr/ncAccentText"/>
 
                 <Button
                     android:id="@+id/btnClearSandbox"
@@ -354,14 +378,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="2"
-                android:background="#090D16"/>
+                android:background="?attr/ncBgDeep"/>
 
             <TextView
                 android:id="@+id/tvSandboxStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Sandbox ready — local origin only."
-                android:textColor="#8B949E"
+                android:textColor="?attr/ncTextMuted"
                 android:textSize="11sp"
                 android:layout_marginTop="6dp"
                 android:gravity="end"/>
@@ -384,7 +408,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Checking Device Privilege..."
-                    android:textColor="#00FF9C"
+                    android:textColor="?attr/ncAccent"
                     android:fontFamily="monospace"
                     android:layout_marginBottom="12dp"/>
 
@@ -394,8 +418,9 @@
                     android:layout_height="wrap_content"
                     android:hint="API Endpoint URL"
                     android:text="https://openai.com"
-                    android:textColor="#E6EDF3"
-                    android:background="#0D1117"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
                     android:padding="10dp"
                     android:textSize="12sp"/>
 
@@ -405,8 +430,9 @@
                     android:layout_height="wrap_content"
                     android:hint="Model (e.g. deepseek-coder, qwen-coder, gpt-4o-mini)"
                     android:text="gpt-4o-mini"
-                    android:textColor="#E6EDF3"
-                    android:background="#0D1117"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
                     android:padding="10dp"
                     android:layout_marginTop="8dp"
                     android:textSize="12sp"/>
@@ -417,9 +443,9 @@
                     android:layout_height="wrap_content"
                     android:hint="Your API Key (Stored Locally)"
                     android:inputType="textPassword"
-                    android:textColor="#E6EDF3"
-                    android:textColorHint="#8B949E"
-                    android:background="#0D1117"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
                     android:padding="10dp"
                     android:textSize="12sp"/>
 
@@ -429,8 +455,8 @@
                     android:layout_height="wrap_content"
                     android:text="💾 Save Configuration Locally"
                     android:layout_marginTop="10dp"
-                    android:backgroundTint="#1F6FEB"
-                    android:textColor="#FFFFFF"/>
+                    android:backgroundTint="?attr/ncAccentBlue"
+                    android:textColor="?attr/ncAccentText"/>
 
                 <Button
                     android:id="@+id/btnSyncConfig"
@@ -438,8 +464,8 @@
                     android:layout_height="wrap_content"
                     android:text="🔄 Sync Skills &amp; Config from GitHub"
                     android:layout_marginTop="10dp"
-                    android:backgroundTint="#1F6FEB"
-                    android:textColor="#FFFFFF"/>
+                    android:backgroundTint="?attr/ncAccentBlue"
+                    android:textColor="?attr/ncAccentText"/>
 
                 <TextView
                     android:id="@+id/tvSyncStatus"
@@ -447,7 +473,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Sync status appears here..."
-                    android:textColor="#8B949E"
+                    android:textColor="?attr/ncTextMuted"
                     android:fontFamily="monospace"
                     android:textSize="11sp"/>
 
@@ -457,7 +483,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:background="#0D1117"
+                    android:background="?attr/ncEditBg"
                     android:padding="10dp"
                     android:textSize="12sp"/>
 
@@ -467,7 +493,175 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Audit report appears here..."
-                    android:textColor="#8B949E"
+                    android:textColor="?attr/ncTextMuted"
+                    android:fontFamily="monospace"
+                    android:textSize="11sp"/>
+
+                <!-- ================= Dual-Telegram AI Memory Vault ================= -->
+                <TextView
+                    android:id="@+id/tvTelegramHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="📬 Dual-Telegram AI Memory Vault"
+                    android:textColor="?attr/ncAccent"
+                    android:textStyle="bold"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="6dp"/>
+
+                <EditText
+                    android:id="@+id/etTgBotToken"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Personal Telegram Bot Token (from @BotFather)"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:textSize="12sp"
+                    android:inputType="textVisiblePassword"/>
+
+                <EditText
+                    android:id="@+id/etTgChatId"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Your Telegram Chat ID"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <EditText
+                    android:id="@+id/etTgRelay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Community Skill Relay Webhook / Bot Token"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="10dp">
+
+                    <Button
+                        android:id="@+id/btnTgTest"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Test Telegram"
+                        android:layout_marginEnd="6dp"
+                        android:backgroundTint="?attr/ncAccentBlue"
+                        android:textColor="?attr/ncAccentText"/>
+
+                    <Button
+                        android:id="@+id/btnBackupTg"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Backup Project to Telegram"
+                        android:layout_marginStart="6dp"
+                        android:backgroundTint="?attr/ncAccent"
+                        android:textColor="?attr/ncAccentText"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTgStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Telegram vault not configured."
+                    android:textColor="?attr/ncTextMuted"
+                    android:fontFamily="monospace"
+                    android:textSize="11sp"/>
+
+                <!-- ================= GitHub AI Repo Controller ================= -->
+                <TextView
+                    android:id="@+id/tvGitHubHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🐙 GitHub AI Repo Controller"
+                    android:textColor="?attr/ncAccent"
+                    android:textStyle="bold"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="6dp"/>
+
+                <EditText
+                    android:id="@+id/etGitHubPat"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="GitHub Personal Access Token (PAT)"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:textSize="12sp"
+                    android:inputType="textVisiblePassword"/>
+
+                <EditText
+                    android:id="@+id/etGitHubRepo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="owner/repo (e.g. omnicrft-1/NEXUS-CODE-AI)"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <EditText
+                    android:id="@+id/etGitHubWorkflow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Workflow id or filename (e.g. build.yml)"
+                    android:textColor="?attr/ncTextBright"
+                    android:textColorHint="?attr/ncTextMuted"
+                    android:background="?attr/ncEditBg"
+                    android:padding="10dp"
+                    android:layout_marginTop="8dp"
+                    android:textSize="12sp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="10dp">
+
+                    <Button
+                        android:id="@+id/btnGitHubPush"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Push File to GitHub"
+                        android:layout_marginEnd="6dp"
+                        android:backgroundTint="?attr/ncAccentBlue"
+                        android:textColor="?attr/ncAccentText"/>
+
+                    <Button
+                        android:id="@+id/btnGitHubBuild"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Trigger Remote Build"
+                        android:layout_marginStart="6dp"
+                        android:backgroundTint="?attr/ncAccent"
+                        android:textColor="?attr/ncAccentText"/>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvGitHubStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="GitHub controller not configured."
+                    android:textColor="?attr/ncTextMuted"
                     android:fontFamily="monospace"
                     android:textSize="11sp"/>
             </LinearLayout>

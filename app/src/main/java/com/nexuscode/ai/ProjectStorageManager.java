@@ -46,6 +46,8 @@ public class ProjectStorageManager {
     public static final String TYPE_UNITY = "Unity C#";
     public static final String TYPE_ROBLOX = "Roblox Luau";
     public static final String TYPE_NODE_PYTHON = "Node/Python";
+    public static final String TYPE_PYTHON = "Python";
+    public static final String TYPE_NODE = "Node.js";
 
     private final Context context;
     private final File workspaceDir;
@@ -95,6 +97,145 @@ public class ProjectStorageManager {
         if (projectDir.exists()) return false;
         if (!projectDir.mkdirs()) return false;
         return writeMeta(projectDir, safe, type != null ? type : TYPE_WEB_PWA);
+    }
+
+    /**
+     * Seeds a freshly created project with multi-language starter template files
+     * so the user immediately has a compilable skeleton for the chosen engine.
+     * Called right after {@link #createProject}.
+     */
+    public boolean seedTemplate(String projectName, String type) {
+        File projectDir = getProjectDir(projectName);
+        if (projectDir == null || !projectDir.exists()) return false;
+        String[][] files = templateFiles(type);
+        if (files == null) return true; // no template defined -> empty project is fine
+        boolean ok = true;
+        for (String[] entry : files) {
+            if (!writeFile(projectName, entry[0], entry[1])) {
+                ok = false;
+            }
+        }
+        return ok;
+    }
+
+    /** Returns starter [filename, content] pairs for a project type, or null. */
+    private static String[][] templateFiles(String type) {
+        if (TYPE_ANDROID.equals(type)) {
+            return new String[][]{
+                {"MainActivity.java",
+                    "package com.example.myapp;\n"
+                    + "\n"
+                    + "import android.os.Bundle;\n"
+                    + "import androidx.appcompat.app.AppCompatActivity;\n"
+                    + "\n"
+                    + "public class MainActivity extends AppCompatActivity {\n"
+                    + "    @Override\n"
+                    + "    protected void onCreate(Bundle savedInstanceState) {\n"
+                    + "        super.onCreate(savedInstanceState);\n"
+                    + "        setContentView(R.layout.activity_main);\n"
+                    + "    }\n"
+                    + "}\n"},
+                {"activity_main.xml",
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                    + "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
+                    + "    android:layout_width=\"match_parent\"\n"
+                    + "    android:layout_height=\"match_parent\"\n"
+                    + "    android:orientation=\"vertical\">\n"
+                    + "    <TextView\n"
+                    + "        android:layout_width=\"wrap_content\"\n"
+                    + "        android:layout_height=\"wrap_content\"\n"
+                    + "        android:text=\"Hello, Nexus\"\n"
+                    + "        android:textSize=\"20sp\"/>\n"
+                    + "</LinearLayout>\n"},
+                {"AndroidManifest.xml",
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+                    + "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
+                    + "    package=\"com.example.myapp\">\n"
+                    + "    <application\n"
+                    + "        android:label=\"My App\"\n"
+                    + "        android:theme=\"@style/Theme.AppCompat.Light\">\n"
+                    + "        <activity android:name=\".MainActivity\" android:exported=\"true\">\n"
+                    + "            <intent-filter>\n"
+                    + "                <action android:name=\"android.intent.action.MAIN\"/>\n"
+                    + "                <category android:name=\"android.intent.category.LAUNCHER\"/>\n"
+                    + "            </intent-filter>\n"
+                    + "        </activity>\n"
+                    + "    </application>\n"
+                    + "</manifest>\n"}
+            };
+        }
+        if (TYPE_WEB_PWA.equals(type)) {
+            return new String[][]{
+                {"index.html",
+                    "<!DOCTYPE html>\n"
+                    + "<html lang=\"en\">\n"
+                    + "<head><meta charset=\"UTF-8\"><title>Nexus PWA</title></head>\n"
+                    + "<body><h1>Hello, Nexus PWA</h1><script src=\"app.js\"></script></body>\n"
+                    + "</html>\n"},
+                {"style.css",
+                    "body { font-family: system-ui; background: #f7f5f0; color: #1a1a1a; padding: 2rem; }\n"
+                    + "h1 { color: #ff5a1f; }\n"},
+                {"app.js",
+                    "console.log('Nexus PWA ready');\n"
+                    + "document.querySelector('h1').textContent = 'PWA loaded ✅';\n"},
+                {"manifest.json",
+                    "{\"name\":\"Nexus PWA\",\"short_name\":\"Nexus\",\"start_url\":\"/index.html\",\"display\":\"standalone\"}\n"}
+            };
+        }
+        if (TYPE_UNITY.equals(type)) {
+            return new String[][]{
+                {"Player.cs",
+                    "using UnityEngine;\n"
+                    + "\n"
+                    + "public class Player : MonoBehaviour {\n"
+                    + "    void Update() {\n"
+                    + "        if (Input.GetKey(KeyCode.Space)) {\n"
+                    + "            Debug.Log(\"Nexus Unity action\");\n"
+                    + "        }\n"
+                    + "    }\n"
+                    + "}\n"},
+                {"GameManager.cs",
+                    "using UnityEngine;\n"
+                    + "\n"
+                    + "public class GameManager : MonoBehaviour {\n"
+                    + "    void Start() { Debug.Log(\"Nexus Unity game started\"); }\n"
+                    + "}\n"}
+            };
+        }
+        if (TYPE_ROBLOX.equals(type)) {
+            return new String[][]{
+                {"ServerScript.lua",
+                    "-- Nexus Roblox server script\n"
+                    + "print(\"Nexus Roblox server running\")\n"},
+                {"LocalScript.lua",
+                    "-- Nexus Roblox local script\n"
+                    + "print(\"Nexus Roblox client running\")\n"}
+            };
+        }
+        if (TYPE_PYTHON.equals(type)) {
+            return new String[][]{
+                {"main.py",
+                    "def main():\n"
+                    + '    print("Hello, Nexus Python")\n'
+                    + "\n"
+                    + "if __name__ == \"__main__\":\n"
+                    + "    main()\n"},
+                {"requirements.txt", "\n"}
+            };
+        }
+        if (TYPE_NODE.equals(type) || TYPE_NODE_PYTHON.equals(type)) {
+            return new String[][]{
+                {"index.js",
+                    "console.log('Nexus Node.js ready');\n"
+                    + "const http = require('http');\n"
+                    + "http.createServer((req, res) => {\n"
+                    + "    res.end('Hello, Nexus');\n"
+                    + "}).listen(3000);\n"},
+                {"package.json",
+                    "{\"name\":\"nexus-app\",\"version\":\"1.0.0\",\"main\":\"index.js\"}\n"}
+            };
+        }
+        return null;
     }
 
     /** Deletes a project directory and all of its files. */

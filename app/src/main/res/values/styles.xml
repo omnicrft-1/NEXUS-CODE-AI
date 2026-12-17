@@ -1,60 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Deep cyber-glass dark background -->
-    <color name="nexus_bg_deep">#090D16</color>
-    <!-- Elevated card surface -->
-    <color name="nexus_card">#111827</color>
-    <!-- Card border / subtle divider -->
-    <color name="nexus_border">#1F2937</color>
-    <!-- Primary accent (NEXUS green) -->
-    <color name="nexus_accent">#00FF9C</color>
-    <!-- Secondary accent (cyber blue) -->
-    <color name="nexus_accent_blue">#38BDF8</color>
-    <!-- Muted text -->
-    <color name="nexus_text_muted">#8B949E</color>
-    <!-- Bright text -->
-    <color name="nexus_text_bright">#E6EDF3</color>
+    // =========================================================================
+    // Dual-theme color palettes (bound to ?attr/nc* via the themes below)
+    // Cyber Dark : #090D16 deep bg | #00FF9C accent
+    // Warm Light : #F7F5F0 deep bg | #FF5A1F accent  (Base44-inspired)
+    // =========================================================================
+    <color name="nc_dark_bg_deep">#090D16</color>
+    <color name="nc_dark_surface">#0D1117</color>
+    <color name="nc_dark_card">#111827</color>
+    <color name="nc_dark_border">#1F2937</color>
+    <color name="nc_dark_accent">#00FF9C</color>
+    <color name="nc_dark_accent_blue">#38BDF8</color>
+    <color name="nc_dark_text_bright">#E6EDF3</color>
+    <color name="nc_dark_text_muted">#8B949E</color>
+    <color name="nc_dark_edit_bg">#0D1117</color>
 
+    <color name="nc_light_bg_deep">#F7F5F0</color>
+    <color name="nc_light_surface">#FFFFFF</color>
+    <color name="nc_light_card">#FFFFFF</color>
+    <color name="nc_light_border">#E5E5E5</color>
+    <color name="nc_light_accent">#FF5A1F</color>
+    <color name="nc_light_accent_blue">#FF5A1F</color>
+    <color name="nc_light_text_bright">#1A1A1A</color>
+    <color name="nc_light_text_muted">#666666</color>
+    <color name="nc_light_edit_bg">#FFFFFF</color>
+
+    // =========================================================================
+    // Cyber Dark theme (default)
+    // =========================================================================
     <style name="Theme.NexusCodeAI" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowBackground">@color/nexus_bg_deep</item>
-        <item name="android:colorBackground">@color/nexus_bg_deep</item>
-        <item name="colorPrimary">@color/nexus_accent</item>
+        <item name="ncBgDeep">@color/nc_dark_bg_deep</item>
+        <item name="ncSurface">@color/nc_dark_surface</item>
+        <item name="ncCard">@color/nc_dark_card</item>
+        <item name="ncBorder">@color/nc_dark_border</item>
+        <item name="ncAccent">@color/nc_dark_accent</item>
+        <item name="ncAccentBlue">@color/nc_dark_accent_blue</item>
+        <item name="ncAccentText">#090D16</item>
+        <item name="ncTextBright">@color/nc_dark_text_bright</item>
+        <item name="ncTextMuted">@color/nc_dark_text_muted</item>
+        <item name="ncEditBg">@color/nc_dark_edit_bg</item>
+
+        <item name="android:windowBackground">@color/nc_dark_bg_deep</item>
+        <item name="android:colorBackground">@color/nc_dark_bg_deep</item>
+        <item name="colorPrimary">@color/nc_dark_accent</item>
         <item name="colorPrimaryVariant">#00CC7D</item>
         <item name="colorOnPrimary">#090D16</item>
-        <item name="colorSecondary">@color/nexus_accent_blue</item>
+        <item name="colorSecondary">@color/nc_dark_accent_blue</item>
         <item name="colorSecondaryVariant">#1F6FEB</item>
         <item name="colorOnSecondary">#090D16</item>
-        <item name="colorSurface">@color/nexus_card</item>
-        <item name="colorOnSurface">@color/nexus_text_bright</item>
-        <item name="android:textColor">@color/nexus_text_bright</item>
-        <item name="android:textColorPrimary">@color/nexus_text_bright</item>
-        <item name="android:textColorSecondary">@color/nexus_text_muted</item>
+        <item name="colorSurface">@color/nc_dark_card</item>
+        <item name="colorOnSurface">@color/nc_dark_text_bright</item>
+        <item name="android:textColor">@color/nc_dark_text_bright</item>
+        <item name="android:textColorPrimary">@color/nc_dark_text_bright</item>
+        <item name="android:textColorSecondary">@color/nc_dark_text_muted</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <!-- Cyber-glass rounded card used for workspace/project cards -->
+    // =========================================================================
+    // Base44 Warm Light theme
+    // =========================================================================
+    <style name="Theme.NexusCodeAI.Light" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="ncBgDeep">@color/nc_light_bg_deep</item>
+        <item name="ncSurface">@color/nc_light_surface</item>
+        <item name="ncCard">@color/nc_light_card</item>
+        <item name="ncBorder">@color/nc_light_border</item>
+        <item name="ncAccent">@color/nc_light_accent</item>
+        <item name="ncAccentBlue">@color/nc_light_accent_blue</item>
+        <item name="ncAccentText">#FFFFFF</item>
+        <item name="ncTextBright">@color/nc_light_text_bright</item>
+        <item name="ncTextMuted">@color/nc_light_text_muted</item>
+        <item name="ncEditBg">@color/nc_light_edit_bg</item>
+
+        <item name="android:windowBackground">@color/nc_light_bg_deep</item>
+        <item name="android:colorBackground">@color/nc_light_bg_deep</item>
+        <item name="colorPrimary">@color/nc_light_accent</item>
+        <item name="colorPrimaryVariant">#E54716</item>
+        <item name="colorOnPrimary">#F7F5F0</item>
+        <item name="colorSecondary">@color/nc_light_accent_blue</item>
+        <item name="colorSecondaryVariant">#E54716</item>
+        <item name="colorOnSecondary">#F7F5F0</item>
+        <item name="colorSurface">@color/nc_light_card</item>
+        <item name="colorOnSurface">@color/nc_light_text_bright</item>
+        <item name="android:textColor">@color/nc_light_text_bright</item>
+        <item name="android:textColorPrimary">@color/nc_light_text_bright</item>
+        <item name="android:textColorSecondary">@color/nc_light_text_muted</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- Cyber-glass rounded card (themes via ?attr/ncCard / ?attr/ncBorder) -->
     <style name="Widget.NexusCodeAI.Card" parent="Widget.MaterialComponents.CardView">
-        <item name="cardBackgroundColor">@color/nexus_card</item>
+        <item name="cardBackgroundColor">?attr/ncCard</item>
         <item name="strokeWidth">1dp</item>
-        <item name="strokeColor">@color/nexus_border</item>
+        <item name="strokeColor">?attr/ncBorder</item>
         <item name="cardCornerRadius">14dp</item>
         <item name="cardElevation">4dp</item>
     </style>
 
-    <!-- Accent primary button (NEXUS green) -->
+    <!-- Accent primary button -->
     <style name="Widget.NexusCodeAI.Button.Accent" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">@color/nexus_accent</item>
+        <item name="backgroundTint">?attr/ncAccent</item>
         <item name="rippleColor">#33FFFFFF</item>
-        <item name="android:textColor">#090D16</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="cornerRadius">10dp</item>
     </style>
 
-    <!-- Secondary button (cyber blue outline) -->
+    <!-- Secondary button -->
     <style name="Widget.NexusCodeAI.Button.Secondary" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">@color/nexus_accent_blue</item>
-        <item name="android:textColor">@color/nexus_accent_blue</item>
+        <item name="strokeColor">?attr/ncAccentBlue</item>
+        <item name="android:textColor">?attr/ncTextBright</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
         <item name="cornerRadius">10dp</item>
@@ -72,8 +126,8 @@
     <!-- Monospace code editor text -->
     <style name="Widget.NexusCodeAI.Text.Monospace" parent="android:Widget.TextView">
         <item name="android:fontFamily">monospace</item>
-        <item name="android:textColor">@color/nexus_text_bright</item>
-        <item name="android:textColorHint">@color/nexus_text_muted</item>
+        <item name="android:textColor">?attr/ncTextBright</item>
+        <item name="android:textColorHint">?attr/ncTextMuted</item>
         <item name="android:textSize">12sp</item>
     </style>
 </resources>

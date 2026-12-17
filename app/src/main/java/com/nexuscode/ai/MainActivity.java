@@ -14,6 +14,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
@@ -62,27 +63,42 @@ public class MainActivity extends AppCompatActivity {
 
     private ViewFlipper viewFlipper;
     private TabLayout tabLayout;
-    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport, tvSyncStatus, tvSandboxStatus;
-    private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey, etSandboxHtml;
+    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport,
+            tvSyncStatus, tvSandboxStatus, tvTgStatus, tvGitHubStatus;
+    private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey,
+            etSandboxHtml, etTgBotToken, etTgChatId, etTgRelay,
+            etGitHubPat, etGitHubRepo, etGitHubWorkflow;
     private Spinner spProjectTarget, spAuditMode, spProjectSelector;
     private LinearLayout llPreview;
-    private Button btnNewProject, btnSaveOutput, btnSaveSkill, btnLoadSandbox, btnClearSandbox;
+    private Button btnNewProject, btnSaveOutput, btnSaveSkill, btnLoadSandbox, btnClearSandbox,
+            btnThemeToggle, btnTgTest, btnBackupTg, btnGitHubPush, btnGitHubBuild;
+    private CheckBox cbLearnMode;
     private WebView webViewSandbox;
     private SharedPreferences prefs;
     private ProjectStorageManager storage;
+    private TelegramVaultManager telegramVault;
+    private GitHubController githubController;
     private ArrayAdapter<String> projectAdapter;
     private String currentProjectName;
 
     private String currentMode = "Code";
     private boolean doubleBackToExit = false;
+    private boolean isDarkTheme = true;
+    private boolean learnMode = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // --- Theme must be applied BEFORE setContentView ---
+        prefs = getSharedPreferences("NexusVault", MODE_PRIVATE);
+        isDarkTheme = prefs.getBoolean("theme_dark", true);
+        setTheme(isDarkTheme ? R.style.Theme_NexusCodeAI : R.style.Theme_NexusCodeAI_Light);
         setContentView(R.layout.activity_main);
 
-        prefs = getSharedPreferences("NexusVault", MODE_PRIVATE);
         storage = new ProjectStorageManager(this);
+        telegramVault = new TelegramVaultManager(this);
+        githubController = new GitHubController(this);
 
         viewFlipper = findViewById(R.id.viewFlipper);
         tabLayout = findViewById(R.id.tabLayout);
@@ -92,6 +108,8 @@ public class MainActivity extends AppCompatActivity {
         tvAuditReport = findViewById(R.id.tvAuditReport);
         tvSyncStatus = findViewById(R.id.tvSyncStatus);
         tvSandboxStatus = findViewById(R.id.tvSandboxStatus);
+        tvTgStatus = findViewById(R.id.tvTgStatus);
+        tvGitHubStatus = findViewById(R.id.tvGitHubStatus);
 
         etUrl = findViewById(R.id.etUrl);
         etPrompt = findViewById(R.id.etPrompt);
@@ -100,6 +118,12 @@ public class MainActivity extends AppCompatActivity {
         etModelName = findViewById(R.id.etModelName);
         etApiKey = findViewById(R.id.etApiKey);
         etSandboxHtml = findViewById(R.id.etSandboxHtml);
+        etTgBotToken = findViewById(R.id.etTgBotToken);
+        etTgChatId = findViewById(R.id.etTgChatId);
+        etTgRelay = findViewById(R.id.etTgRelay);
+        etGitHubPat = findViewById(R.id.etGitHubPat);
+        etGitHubRepo = findViewById(R.id.etGitHubRepo);
+        etGitHubWorkflow = findViewById(R.id.etGitHubWorkflow);
         spProjectTarget = findViewById(R.id.spProjectTarget);
         spAuditMode = findViewById(R.id.spAuditMode);
         spProjectSelector = findViewById(R.id.spProjectSelector);
@@ -109,17 +133,25 @@ public class MainActivity extends AppCompatActivity {
         btnSaveSkill = findViewById(R.id.btnSaveSkill);
         btnLoadSandbox = findViewById(R.id.btnLoadSandbox);
         btnClearSandbox = findViewById(R.id.btnClearSandbox);
+        btnThemeToggle = findViewById(R.id.btnThemeToggle);
+        btnTgTest = findViewById(R.id.btnTgTest);
+        btnBackupTg = findViewById(R.id.btnBackupTg);
+        btnGitHubPush = findViewById(R.id.btnGitHubPush);
+        btnGitHubBuild = findViewById(R.id.btnGitHubBuild);
+        cbLearnMode = findViewById(R.id.cbLearnMode);
         webViewSandbox = findViewById(R.id.webViewSandbox);
 
         setupTabs();
         setupEngineSelector();
         setupProjectSelector();
         setupAuditModeSelector();
+        setupLearnMode();
         setupLiveTokenCounter();
         loadSavedSettings();
         checkDevicePrivileges();
         setupWebViewSandbox();
         setupBackButtonDispatcher();
+        setupThemeSwitcher();
         bindActions();
     }
 
@@ -148,8 +180,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Expanded Engine & Agent Selector (Tab 2).
-     * Covers Android, Web/PWA, Roblox (Luau + ForgeGUI MCP), Unity (C# + MCP),
-     * Unreal (C++ / Blueprints), Godot (GDScript), and n8n / OpenClaw / Hermes automation.
      */
     private void setupEngineSelector() {
         String[] engines = new String[]{
@@ -212,7 +242,8 @@ public class MainActivity extends AppCompatActivity {
             ProjectStorageManager.TYPE_WEB_PWA,
             ProjectStorageManager.TYPE_UNITY,
             ProjectStorageManager.TYPE_ROBLOX,
-            ProjectStorageManager.TYPE_NODE_PYTHON
+            ProjectStorageManager.TYPE_PYTHON,
+            ProjectStorageManager.TYPE_NODE
         };
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -220,7 +251,7 @@ public class MainActivity extends AppCompatActivity {
 
         EditText etName = new EditText(this);
         etName.setHint("Project name (e.g. MyGame)");
-        etName.setTextColor(0xFFE6EDF3);
+        etName.setTextColor(0xFF1A1A1A);
         etName.setTextSize(14);
 
         Spinner spType = new Spinner(this);
@@ -242,9 +273,11 @@ public class MainActivity extends AppCompatActivity {
                 }
                 String type = types[spType.getSelectedItemPosition()];
                 if (storage.createProject(name, type)) {
+                    storage.seedTemplate(name, type);
                     refreshProjectSelector();
                     currentProjectName = name;
-                    Toast.makeText(this, "Project \"" + name + "\" created", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Project \"" + name + "\" created with " + type + " template",
+                        Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(this, "Project already exists", Toast.LENGTH_SHORT).show();
                 }
@@ -253,7 +286,17 @@ public class MainActivity extends AppCompatActivity {
             .show();
     }
 
-    /** Save the AI Studio editor output to a file inside the current project. */
+    /** Interactive Learn Mode toggle (Tab 2). */
+    private void setupLearnMode() {
+        learnMode = prefs.getBoolean("learn_mode", false);
+        cbLearnMode.setChecked(learnMode);
+        cbLearnMode.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            learnMode = isChecked;
+            prefs.edit().putBoolean("learn_mode", isChecked).apply();
+        });
+    }
+
+    /** Save the AI Studio editor output to a file inside the current project, then back up memory to Telegram. */
     private void saveOutputToProject() {
         if (currentProjectName == null) {
             Toast.makeText(this, "Select or create a project first", Toast.LENGTH_SHORT).show();
@@ -270,15 +313,31 @@ public class MainActivity extends AppCompatActivity {
         else if (target.startsWith("Android")) ext = ".java";
         else if (target.startsWith("Unity")) ext = ".cs";
         else if (target.startsWith("Roblox")) ext = ".luau";
+        else if (target.startsWith("Python")) ext = ".py";
         else if (target.startsWith("Node")) ext = ".js";
 
         String fileName = "nexus_output" + ext;
         if (storage.writeFile(currentProjectName, fileName, code)) {
             refreshProjectSelector();
             Toast.makeText(this, "Saved to " + currentProjectName + "/" + fileName, Toast.LENGTH_SHORT).show();
+            // Auto-backup AI memory summary to Telegram (best-effort, silent on failure).
+            sendMemoryToTelegram(code, target);
         } else {
             Toast.makeText(this, "Failed to save project file", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Best-effort: send the latest generation as an AI memory summary to the personal Telegram vault. */
+    private void sendMemoryToTelegram(String code, String target) {
+        String token = etTgBotToken.getText().toString().trim();
+        String chatId = etTgChatId.getText().toString().trim();
+        if (token.isEmpty() || chatId.isEmpty()) return;
+        String prompt = etPrompt.getText().toString().trim();
+        String text = "🧠 NEXUS AI Memory Summary\n"
+            + "Target: " + target + "\n"
+            + "Prompt: " + prompt + "\n"
+            + "Code:\n" + code;
+        new Thread(() -> telegramVault.sendMessage(token, chatId, text)).start();
     }
 
     /** Save the current generation as a reusable skill JSON inside the current project. */
@@ -360,7 +419,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Kilo-style Architect / Code / Security Audit mode selector.
-     * Switches the active audit/generation mode and persists the choice.
      */
     private void setupAuditModeSelector() {
         String[] modes = new String[]{
@@ -435,7 +493,6 @@ public class MainActivity extends AppCompatActivity {
             public void afterTextChanged(Editable s) {
             }
         });
-        // Initialize counter with existing content.
         tvTokenCounter.setText(String.format(Locale.ROOT, "Tokens: %d",
             countTokens(etCodeEditor.getText().toString())));
     }
@@ -449,10 +506,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Diff patch applier: applies a unified-diff style patch to the editor content.
-     * Lines starting with '+' are added, lines starting with '-' are removed,
-     * context lines (space or nothing) are matched in order.
-     *
-     * @param patch the diff patch text to apply
      */
     public void applyDiffPatch(String patch) {
         if (patch == null || patch.isEmpty()) {
@@ -465,24 +518,22 @@ public class MainActivity extends AppCompatActivity {
         List<String> result = new ArrayList<>();
 
         String[] patchLines = patch.split("\n", -1);
-        int ci = 0; // cursor into current lines
+        int ci = 0;
         boolean applied = false;
 
         for (String pl : patchLines) {
             if (pl.startsWith("--- ") || pl.startsWith("+++ ") || pl.startsWith("@@")) {
-                continue; // diff header / hunk headers
+                continue;
             }
             if (pl.startsWith("+")) {
                 result.add(pl.substring(1));
                 applied = true;
             } else if (pl.startsWith("-")) {
-                // Skip a line from current (removal); advance cursor if available.
                 if (ci < currentLines.length) {
                     ci++;
                 }
                 applied = true;
             } else {
-                // Context line: keep from current if it matches, otherwise keep as-is.
                 if (ci < currentLines.length) {
                     result.add(currentLines[ci]);
                     ci++;
@@ -493,7 +544,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // Append any remaining untouched lines from the current content.
         while (ci < currentLines.length) {
             result.add(currentLines[ci]);
             ci++;
@@ -522,6 +572,12 @@ public class MainActivity extends AppCompatActivity {
             "https://api.openai.com/v1/chat/completions"));
         etModelName.setText(prefs.getString("model_name", "gpt-4o-mini"));
         etApiKey.setText(prefs.getString("api_key", ""));
+        etTgBotToken.setText(prefs.getString("tg_bot_token", ""));
+        etTgChatId.setText(prefs.getString("tg_chat_id", ""));
+        etTgRelay.setText(prefs.getString("tg_relay", ""));
+        etGitHubPat.setText(prefs.getString("github_pat", ""));
+        etGitHubRepo.setText(prefs.getString("github_repo", ""));
+        etGitHubWorkflow.setText(prefs.getString("github_workflow", ""));
     }
 
     private void checkDevicePrivileges() {
@@ -535,134 +591,165 @@ public class MainActivity extends AppCompatActivity {
         tvDeviceStatus.setText(status);
     }
 
-    private void bindActions() {
-        findViewById(R.id.btnPickFile).setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            startActivityForResult(intent, PICK_FILE_REQ);
-        });
+    // -------------------------- Theme switcher (Base44 Warm Light / Cyber Dark) --------------------------
 
-        findViewById(R.id.btnScanUrl).setOnClickListener(v -> {
-            String url = etUrl.getText().toString().trim();
-            if (url.isEmpty()) {
-                Toast.makeText(this, "Enter a valid URL", Toast.LENGTH_SHORT).show();
+    private void setupThemeSwitcher() {
+        updateThemeToggle();
+        btnThemeToggle.setOnClickListener(v -> {
+            isDarkTheme = !isDarkTheme;
+            prefs.edit().putBoolean("theme_dark", isDarkTheme).apply();
+            updateThemeToggle();
+            recreate(); // restart activity so setTheme applies the new palette
+        });
+    }
+
+    private void updateThemeToggle() {
+        btnThemeToggle.setText(isDarkTheme ? "🌙 Switch to Light" : "☀️ Switch to Dark");
+    }
+
+    // -------------------------- Dual-Telegram vault actions --------------------------
+
+    private void bindTelegramActions() {
+        btnTgTest.setOnClickListener(v -> {
+            String token = etTgBotToken.getText().toString().trim();
+            String chatId = etTgChatId.getText().toString().trim();
+            if (token.isEmpty() || chatId.isEmpty()) {
+                tvTgStatus.setText("Enter bot token and chat ID.");
                 return;
             }
-            scanLiveUrlAsync(url);
-        });
-
-        findViewById(R.id.btnGenerate).setOnClickListener(v -> generateVerifiedCode());
-
-        findViewById(R.id.btnCopyShare).setOnClickListener(v -> copyOrShareCode());
-
-        findViewById(R.id.btnAddButton).setOnClickListener(v -> insertXml(
-            "<Button\n    android:layout_width=\"wrap_content\"\n    android:layout_height=\"wrap_content\"\n    android:text=\"Action Button\" />\n"));
-        findViewById(R.id.btnAddTextView).setOnClickListener(v -> insertXml(
-            "<TextView\n    android:layout_width=\"wrap_content\"\n    android:layout_height=\"wrap_content\"\n    android:text=\"Heading Text\" />\n"));
-        findViewById(R.id.btnAddEditText).setOnClickListener(v -> insertXml(
-            "<EditText\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:hint=\"Enter input...\" />\n"));
-        findViewById(R.id.btnAddLinearLayout).setOnClickListener(v -> insertXml(
-            "<LinearLayout\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:orientation=\"vertical\">\n</LinearLayout>\n"));
-        findViewById(R.id.btnClearPreview).setOnClickListener(v -> {
-            llPreview.removeAllViews();
-            Toast.makeText(this, "Live preview cleared", Toast.LENGTH_SHORT).show();
-        });
-
-        findViewById(R.id.btnSaveConfig).setOnClickListener(v -> {
+            // Persist credentials.
             prefs.edit()
-                .putString("base_url", etCustomBaseUrl.getText().toString().trim())
-                .putString("model_name", etModelName.getText().toString().trim())
-                .putString("api_key", etApiKey.getText().toString().trim())
+                .putString("tg_bot_token", token)
+                .putString("tg_chat_id", chatId)
+                .putString("tg_relay", etTgRelay.getText().toString().trim())
                 .apply();
-            Toast.makeText(this, "Saved Securely on Device!", Toast.LENGTH_SHORT).show();
+            tvTgStatus.setText("Testing Telegram vault...");
+            new Thread(() -> {
+                boolean ok = telegramVault.sendMessage(token, chatId,
+                    "✅ NEXUS CODE AI v4.0 — Dual-Telegram vault connected.");
+                runOnUiThread(() -> tvTgStatus.setText(
+                    ok ? "Telegram vault connected ✅" : "Telegram test failed ❌"));
+            }).start();
         });
 
-        findViewById(R.id.btnSyncConfig).setOnClickListener(v -> syncRemoteConfigAndSkills());
-
-        // Sandbox actions (Tab 4)
-        btnLoadSandbox.setOnClickListener(v -> loadSandboxHtml());
-        btnClearSandbox.setOnClickListener(v -> clearSandbox());
+        btnBackupTg.setOnClickListener(v -> backupProjectToTelegram());
     }
 
-    /**
-     * Copies generated code to the system clipboard and offers a share intent.
-     */
-    private void copyOrShareCode() {
+    private void backupProjectToTelegram() {
+        if (currentProjectName == null) {
+            Toast.makeText(this, "Select or create a project first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String token = etTgBotToken.getText().toString().trim();
+        String chatId = etTgChatId.getText().toString().trim();
+        if (token.isEmpty() || chatId.isEmpty()) {
+            tvTgStatus.setText("Configure Telegram bot token + chat ID first.");
+            return;
+        }
+        prefs.edit()
+            .putString("tg_bot_token", token)
+            .putString("tg_chat_id", chatId)
+            .putString("tg_relay", etTgRelay.getText().toString().trim())
+            .apply();
+
+        File projectDir = storage.getProjectDir(currentProjectName);
+        File zip = telegramVault.zipProjectToTemp(projectDir, currentProjectName);
+        if (zip == null) {
+            tvTgStatus.setText("Failed to zip project.");
+            return;
+        }
+        tvTgStatus.setText("Uploading project zip to Telegram...");
+        new Thread(() -> {
+            boolean ok = telegramVault.sendDocument(token, chatId, zip,
+                "💾 NEXUS project backup: " + currentProjectName);
+            // Also record the memory summary.
+            telegramVault.sendMessage(token, chatId,
+                "📦 Project \"" + currentProjectName + "\" exported and backed up to NEXUS Vault.");
+            runOnUiThread(() -> {
+                tvTgStatus.setText(ok ? "Project backed up to Telegram ✅" : "Telegram backup failed ❌");
+                zip.delete();
+            });
+        }).start();
+    }
+
+    // -------------------------- GitHub AI Repo Controller actions --------------------------
+
+    private void bindGitHubActions() {
+        btnGitHubPush.setOnClickListener(v -> pushFileToGitHub());
+        btnGitHubBuild.setOnClickListener(v -> triggerRemoteBuild());
+    }
+
+    private void pushFileToGitHub() {
+        String pat = etGitHubPat.getText().toString().trim();
+        String repo = etGitHubRepo.getText().toString().trim();
+        String workflow = etGitHubWorkflow.getText().toString().trim();
+        if (pat.isEmpty() || repo.isEmpty()) {
+            tvGitHubStatus.setText("Enter GitHub PAT and owner/repo.");
+            return;
+        }
+        String[] parts = repo.split("/", 2);
+        if (parts.length != 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
+            tvGitHubStatus.setText("Repo must be owner/repo.");
+            return;
+        }
+        String owner = parts[0];
+        String name = parts[1];
+
         String code = etCodeEditor.getText().toString().trim();
-        if (code.isEmpty()) {
-            Toast.makeText(this, "No code to copy or share", Toast.LENGTH_SHORT).show();
+        if (code.isEmpty() || code.startsWith("⏳")) {
+            tvGitHubStatus.setText("Nothing to push yet.");
             return;
         }
-        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("NexusCodeAI", code));
-            Toast.makeText(this, "Code copied to clipboard", Toast.LENGTH_SHORT).show();
-        }
-        Intent share = new Intent(Intent.ACTION_SEND);
-        share.setType("text/plain");
-        share.putExtra(Intent.EXTRA_TEXT, code);
-        share.putExtra(Intent.EXTRA_SUBJECT, "NEXUS CODE AI — Generated Code");
-        startActivity(Intent.createChooser(share, "Share Code"));
+
+        prefs.edit()
+            .putString("github_pat", pat)
+            .putString("github_repo", repo)
+            .putString("github_workflow", workflow)
+            .apply();
+
+        String target = spProjectTarget.getSelectedItem().toString();
+        String ext = ".txt";
+        if (target.startsWith("Website")) ext = ".html";
+        else if (target.startsWith("Android")) ext = ".java";
+        else if (target.startsWith("Unity")) ext = ".cs";
+        else if (target.startsWith("Roblox")) ext = ".luau";
+        else if (target.startsWith("Python")) ext = ".py";
+        else if (target.startsWith("Node")) ext = ".js";
+        String path = "generated/nexus_output" + ext;
+
+        tvGitHubStatus.setText("Pushing to GitHub...");
+        new Thread(() -> {
+            boolean ok = githubController.putFile(pat, owner, name, path, code, "main",
+                "Add " + path + " via NEXUS CODE AI v4.0");
+            runOnUiThread(() -> tvGitHubStatus.setText(
+                ok ? ("Pushed " + path + " to " + repo) : "GitHub push failed ❌"));
+        }).start();
     }
 
-    private void insertXml(String snippet) {
-        int start = Math.max(etCodeEditor.getSelectionStart(), 0);
-        etCodeEditor.getText().insert(start, snippet);
-        addWidgetToPreview(snippet);
-        if (tabLayout.getTabAt(1) != null) {
-            tabLayout.getTabAt(1).select();
-        }
-        Toast.makeText(this, "Widget XML added to Code Studio + Live Preview", Toast.LENGTH_SHORT).show();
-    }
-
-    /**
-     * Live UI Preview (Tab 3): instantiates the real Android widget corresponding to
-     * the inserted XML snippet and adds it to the preview container instantly.
-     */
-    private void addWidgetToPreview(String snippet) {
-        if (llPreview == null) {
+    private void triggerRemoteBuild() {
+        String pat = etGitHubPat.getText().toString().trim();
+        String repo = etGitHubRepo.getText().toString().trim();
+        String workflow = etGitHubWorkflow.getText().toString().trim();
+        if (pat.isEmpty() || repo.isEmpty() || workflow.isEmpty()) {
+            tvGitHubStatus.setText("Enter PAT, owner/repo, and workflow id.");
             return;
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8));
-
-        View widget;
-        if (snippet.contains("<Button")) {
-            Button b = new Button(this);
-            b.setText("Action Button");
-            widget = b;
-        } else if (snippet.contains("<TextView")) {
-            TextView t = new TextView(this);
-            t.setText("Heading Text");
-            t.setTextColor(0xFFE6EDF3);
-            t.setTextSize(16);
-            widget = t;
-        } else if (snippet.contains("<EditText")) {
-            EditText e = new EditText(this);
-            e.setHint("Enter input...");
-            widget = e;
-        } else if (snippet.contains("<LinearLayout")) {
-            LinearLayout container = new LinearLayout(this);
-            container.setOrientation(LinearLayout.VERTICAL);
-            container.setBackgroundColor(0xFF21262D);
-            container.setMinimumHeight(dpToPx(80));
-            widget = container;
-        } else {
+        String[] parts = repo.split("/", 2);
+        if (parts.length != 2) {
+            tvGitHubStatus.setText("Repo must be owner/repo.");
             return;
         }
-        widget.setLayoutParams(lp);
-        llPreview.addView(widget);
-    }
 
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
+        tvGitHubStatus.setText("Triggering remote GitHub Actions build...");
+        new Thread(() -> {
+            boolean ok = githubController.triggerBuild(pat, parts[0], parts[1], workflow, "main");
+            runOnUiThread(() -> tvGitHubStatus.setText(
+                ok ? "Remote build triggered ✅" : "Remote build trigger failed ❌"));
+        }).start();
     }
 
     // -------------------------- WebView 2D/3D Sandbox (Tab 4) --------------------------
 
-    /** Configure a hardware-accelerated WebView with JS + WebGL enabled, local-origin only. */
     private void setupWebViewSandbox() {
         WebSettings ws = webViewSandbox.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -672,7 +759,6 @@ public class MainActivity extends AppCompatActivity {
         ws.setAllowFileAccessFromFileURLs(false);
         ws.setAllowUniversalAccessFromFileURLs(false);
 
-        // Hardware-accelerated layer for WebGL / smooth rendering.
         webViewSandbox.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
         webViewSandbox.setWebViewClient(new WebViewClient() {
@@ -680,7 +766,6 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri != null ? uri.getScheme() : null;
-                // Block external http(s) navigations — sandbox stays local-origin only.
                 return scheme != null && (scheme.equals("http") || scheme.equals("https"));
             }
         });
@@ -690,7 +775,6 @@ public class MainActivity extends AppCompatActivity {
         tvSandboxStatus.setText("Sandbox ready — local origin only.");
     }
 
-    /** Load the authored HTML/CSS/JS into the sandbox WebView (local origin only). */
     private void loadSandboxHtml() {
         String html = etSandboxHtml.getText().toString().trim();
         if (html.isEmpty()) {
@@ -714,13 +798,6 @@ public class MainActivity extends AppCompatActivity {
 
     // -------------------------- Back button: OnBackPressedDispatcher --------------------------
 
-    /**
-     * Override back navigation via OnBackPressedDispatcher:
-     * - WebView internal history first
-     * - Close live preview if populated
-     * - Return to Home/Projects workspace if on another tab
-     * - Double-back with toast to exit the app
-     */
     private void setupBackButtonDispatcher() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -731,18 +808,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void handleBackPressed() {
-        // 1. Let the sandbox WebView handle its own internal history.
         if (webViewSandbox != null && webViewSandbox.canGoBack()) {
             webViewSandbox.goBack();
             return;
         }
-        // 2. Close an open live preview if one is populated.
         if (llPreview != null && llPreview.getChildCount() > 0) {
             llPreview.removeAllViews();
             Toast.makeText(this, "Preview cleared", Toast.LENGTH_SHORT).show();
             return;
         }
-        // 3. Return to Home/Projects workspace (tab 0) if not already there.
         if (viewFlipper.getDisplayedChild() != 0) {
             viewFlipper.setDisplayedChild(0);
             if (tabLayout.getTabAt(0) != null) {
@@ -750,7 +824,6 @@ public class MainActivity extends AppCompatActivity {
             }
             return;
         }
-        // 4. Double-back to exit.
         if (doubleBackToExit) {
             finishAffinity();
             return;
@@ -805,7 +878,6 @@ public class MainActivity extends AppCompatActivity {
                         godotAssets++;
                     }
 
-                    // Skip standard Android system resource XML noise (res/*.xml).
                     boolean isSystemResourceXml = name.startsWith("res/") && name.endsWith(".xml");
 
                     if (!entry.isDirectory() && entry.getSize() > 0
@@ -820,7 +892,6 @@ public class MainActivity extends AppCompatActivity {
                             Matcher um = urlRegex.matcher(text);
                             while (um.find() && endpoints.size() < 15) {
                                 String u = um.group();
-                                // Filter out standard Android resource noise URLs.
                                 if (isNoiseUrl(u)) {
                                     continue;
                                 }
@@ -878,10 +949,6 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    /**
-     * Returns true for standard Android resource noise URLs (android.com domains)
-     * that should not clutter the inspection report.
-     */
     private static boolean isNoiseUrl(String u) {
         return u.contains("android.com");
     }
@@ -917,8 +984,6 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Tab 2 AI Studio: real asynchronous OpenAI-compatible code generation.
-     * POSTs to the user's configured endpoint (base_url / model_name / api_key)
-     * with temperature 0.2 and full error diagnostics.
      */
     private void generateVerifiedCode() {
         String prompt = etPrompt.getText().toString().trim();
@@ -935,6 +1000,10 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         final String target = spProjectTarget.getSelectedItem().toString();
+
+        final String effectivePrompt = learnMode
+            ? prompt + "\n\nExplain step-by-step how this works before providing the code."
+            : prompt;
 
         etCodeEditor.setText("⏳ Generating verified code via " + model + " at " + baseUrl
             + " (temperature 0.2)...\n");
@@ -954,7 +1023,7 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 conn.setRequestProperty("Accept", "application/json");
                 conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-                conn.setRequestProperty("User-Agent", "NexusCodeAI/3.0");
+                conn.setRequestProperty("User-Agent", "NexusCodeAI/4.0");
 
                 JSONObject body = new JSONObject();
                 body.put("model", model);
@@ -966,7 +1035,7 @@ public class MainActivity extends AppCompatActivity {
                 system.put("content", buildSystemPrompt(target));
                 JSONObject user = new JSONObject();
                 user.put("role", "user");
-                user.put("content", prompt);
+                user.put("content", effectivePrompt);
                 messages.put(system);
                 messages.put(user);
                 body.put("messages", messages);
@@ -1068,9 +1137,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Tab 4: zero-cost OTA sync. Fetches raw JSON directly from GitHub
+     * Tab 5: zero-cost OTA sync. Fetches raw JSON directly from GitHub
      * (raw.githubusercontent.com) — no backend, no server cost.
-     * Updates ads config and AI skills over the air.
      */
     private void syncRemoteConfigAndSkills() {
         tvSyncStatus.setText("⏳ Syncing Skills & Config from GitHub...");
@@ -1085,7 +1153,7 @@ public class MainActivity extends AppCompatActivity {
                         String banner = o.optString("banner_id", "");
                         String interstitial = o.optString("interstitial_id", "");
                         String rewarded = o.optString("rewarded_id", "");
-                        String version = o.optString("latest_version", "3.0.0");
+                        String version = o.optString("latest_version", "4.0.0");
                         prefs.edit()
                             .putBoolean("ads_enabled", ads)
                             .putString("banner_id", banner)
@@ -1136,7 +1204,7 @@ public class MainActivity extends AppCompatActivity {
             conn.setReadTimeout(15000);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NexusCodeAI/3.0");
+            conn.setRequestProperty("User-Agent", "NexusCodeAI/4.0");
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 throw new IOException("HTTP " + code);
@@ -1155,5 +1223,142 @@ public class MainActivity extends AppCompatActivity {
                 conn.disconnect();
             }
         }
+    }
+
+    private void bindActions() {
+        findViewById(R.id.btnPickFile).setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, PICK_FILE_REQ);
+        });
+
+        findViewById(R.id.btnScanUrl).setOnClickListener(v -> {
+            String url = etUrl.getText().toString().trim();
+            if (url.isEmpty()) {
+                Toast.makeText(this, "Enter a valid URL", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            scanLiveUrlAsync(url);
+        });
+
+        findViewById(R.id.btnGenerate).setOnClickListener(v -> generateVerifiedCode());
+
+        findViewById(R.id.btnCopyShare).setOnClickListener(v -> copyOrShareCode());
+
+        findViewById(R.id.btnAddButton).setOnClickListener(v -> insertXml(
+            "<Button\n    android:layout_width=\"wrap_content\"\n    android:layout_height=\"wrap_content\"\n    android:text=\"Action Button\" />\n"));
+        findViewById(R.id.btnAddTextView).setOnClickListener(v -> insertXml(
+            "<TextView\n    android:layout_width=\"wrap_content\"\n    android:layout_height=\"wrap_content\"\n    android:text=\"Heading Text\" />\n"));
+        findViewById(R.id.btnAddEditText).setOnClickListener(v -> insertXml(
+            "<EditText\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:hint=\"Enter input...\" />\n"));
+        findViewById(R.id.btnAddLinearLayout).setOnClickListener(v -> insertXml(
+            "<LinearLayout\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:orientation=\"vertical\">\n</LinearLayout>\n"));
+        findViewById(R.id.btnClearPreview).setOnClickListener(v -> {
+            llPreview.removeAllViews();
+            Toast.makeText(this, "Live preview cleared", Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.btnSaveConfig).setOnClickListener(v -> {
+            prefs.edit()
+                .putString("base_url", etCustomBaseUrl.getText().toString().trim())
+                .putString("model_name", etModelName.getText().toString().trim())
+                .putString("api_key", etApiKey.getText().toString().trim())
+                .putString("tg_bot_token", etTgBotToken.getText().toString().trim())
+                .putString("tg_chat_id", etTgChatId.getText().toString().trim())
+                .putString("tg_relay", etTgRelay.getText().toString().trim())
+                .putString("github_pat", etGitHubPat.getText().toString().trim())
+                .putString("github_repo", etGitHubRepo.getText().toString().trim())
+                .putString("github_workflow", etGitHubWorkflow.getText().toString().trim())
+                .apply();
+            Toast.makeText(this, "Configuration saved locally!", Toast.LENGTH_SHORT).show();
+        });
+
+        findViewById(R.id.btnSyncConfig).setOnClickListener(v -> syncRemoteConfigAndSkills());
+
+        // Sandbox actions (Tab 4)
+        btnLoadSandbox.setOnClickListener(v -> loadSandboxHtml());
+        btnClearSandbox.setOnClickListener(v -> clearSandbox());
+
+        // Telegram vault actions (Tab 5)
+        bindTelegramActions();
+
+        // GitHub controller actions (Tab 5)
+        bindGitHubActions();
+    }
+
+    /**
+     * Copies generated code to the system clipboard and offers a share intent.
+     */
+    private void copyOrShareCode() {
+        String code = etCodeEditor.getText().toString().trim();
+        if (code.isEmpty()) {
+            Toast.makeText(this, "No code to copy or share", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("NexusCodeAI", code));
+            Toast.makeText(this, "Code copied to clipboard", Toast.LENGTH_SHORT).show();
+        }
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_TEXT, code);
+        share.putExtra(Intent.EXTRA_SUBJECT, "NEXUS CODE AI — Generated Code");
+        startActivity(Intent.createChooser(share, "Share Code"));
+    }
+
+    private void insertXml(String snippet) {
+        int start = Math.max(etCodeEditor.getSelectionStart(), 0);
+        etCodeEditor.getText().insert(start, snippet);
+        addWidgetToPreview(snippet);
+        if (tabLayout.getTabAt(1) != null) {
+            tabLayout.getTabAt(1).select();
+        }
+        Toast.makeText(this, "Widget XML added to Code Studio + Live Preview", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Live UI Preview (Tab 3): instantiates the real Android widget corresponding to
+     * the inserted XML snippet and adds it to the preview container instantly.
+     */
+    private void addWidgetToPreview(String snippet) {
+        if (llPreview == null) {
+            return;
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8));
+
+        View widget;
+        if (snippet.contains("<Button")) {
+            Button b = new Button(this);
+            b.setText("Action Button");
+            widget = b;
+        } else if (snippet.contains("<TextView")) {
+            TextView t = new TextView(this);
+            t.setText("Heading Text");
+            t.setTextColor(0xFF1A1A1A);
+            t.setTextSize(16);
+            widget = t;
+        } else if (snippet.contains("<EditText")) {
+            EditText e = new EditText(this);
+            e.setHint("Enter input...");
+            widget = e;
+        } else if (snippet.contains("<LinearLayout")) {
+            LinearLayout container = new LinearLayout(this);
+            container.setOrientation(LinearLayout.VERTICAL);
+            container.setBackgroundColor(0xFF21262D);
+            container.setMinimumHeight(dpToPx(80));
+            widget = container;
+        } else {
+            return;
+        }
+        widget.setLayoutParams(lp);
+        llPreview.addView(widget);
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
     }
 }

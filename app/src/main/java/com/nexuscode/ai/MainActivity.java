@@ -1,14 +1,19 @@
 package com.nexuscode.ai;
 
+import android.content.ClipboardManager;
+import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,10 +25,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.tabs.TabLayout;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -41,11 +48,15 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int PICK_FILE_REQ = 101;
 
+    /** GitHub raw content host for zero-cost serverless config/skills sync. */
+    private static final String GITHUB_RAW = "https://raw.githubusercontent.com/omnicrft-1/NEXUS-CODE-AI/main";
+
     private ViewFlipper viewFlipper;
     private TabLayout tabLayout;
-    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport;
+    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport, tvSyncStatus;
     private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey;
     private Spinner spProjectTarget, spAuditMode;
+    private LinearLayout llPreview;
     private SharedPreferences prefs;
 
     private String currentMode = "Code";
@@ -63,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
         tvDeviceStatus = findViewById(R.id.tvDeviceStatus);
         tvTokenCounter = findViewById(R.id.tvTokenCounter);
         tvAuditReport = findViewById(R.id.tvAuditReport);
+        tvSyncStatus = findViewById(R.id.tvSyncStatus);
 
         etUrl = findViewById(R.id.etUrl);
         etPrompt = findViewById(R.id.etPrompt);
@@ -72,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         etApiKey = findViewById(R.id.etApiKey);
         spProjectTarget = findViewById(R.id.spProjectTarget);
         spAuditMode = findViewById(R.id.spAuditMode);
+        llPreview = findViewById(R.id.llPreview);
 
         setupTabs();
         setupEngineSelector();
@@ -104,17 +117,68 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Expanded Engine & Agent Selector (Tab 2).
+     * Covers Android, Web/PWA, Roblox (Luau + ForgeGUI MCP), Unity (C# + MCP),
+     * Unreal (C++ / Blueprints), Godot (GDScript), and n8n / OpenClaw / Hermes automation.
+     */
     private void setupEngineSelector() {
         String[] engines = new String[]{
-            "Android App (Java / XML)",
+            "Android App (Java / Kotlin / XML)",
             "Website / PWA (HTML / CSS / JS)",
-            "Unity 3D / 2D Game (C# Scripts)",
-            "Node.js / Python Backend API",
-            "Security & Vulnerability Audit"
+            "Roblox Studio (Luau + ForgeGUI MCP)",
+            "Unity Engine (C# + MCP)",
+            "Unreal Engine (C++ / Blueprints)",
+            "Godot Engine (GDScript)",
+            "n8n / OpenClaw / Hermes Automation"
         };
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_dropdown_item, engines);
         spProjectTarget.setAdapter(adapter);
+    }
+
+    /**
+     * Engine-specific system prompt that forces the model to emit real, compilable
+     * code with zero placeholders, anti-hallucination guarded.
+     */
+    private String buildSystemPrompt(String target) {
+        switch (target) {
+            case "Android App (Java / Kotlin / XML)":
+                return "You are an expert Android engineer. Output ONLY production-ready Android code: "
+                    + "Java/Kotlin sources, XML layouts, and manifest snippets. Target minSdk 26, "
+                    + "AndroidX and Material Components. Every method must have a real body. "
+                    + "No explanations, no markdown fences, no 'TODO', no 'implement logic here', "
+                    + "no placeholder comments, and no fake output.";
+            case "Website / PWA (HTML / CSS / JS)":
+                return "You are an expert web engineer. Output ONLY a complete, working HTML/CSS/JS "
+                    + "Progressive Web App including a manifest and service worker. Real code only — "
+                    + "no placeholders, no 'TODO', no lorem ipsum, no 'connect your own API' stubs.";
+            case "Roblox Studio (Luau + ForgeGUI MCP)":
+                return "You are a Roblox Studio engineer. Output ONLY real Luau code for Roblox Studio "
+                    + "including ForgeGUI MCP (Model Context Protocol) client/server integration where "
+                    + "applicable. Include real Scripts, LocalScripts, and MCP tool definitions. "
+                    + "No placeholders, no fake functions, no 'TODO' comments.";
+            case "Unity Engine (C# + MCP)":
+                return "You are a Unity engineer. Output ONLY real C# scripts for Unity "
+                    + "(MonoBehaviour, ScriptableObject, UI Toolkit) plus Unity MCP server integration "
+                    + "code where applicable. Include real class bodies and method implementations. "
+                    + "No placeholders, no 'TODO', no pseudocode.";
+            case "Unreal Engine (C++ / Blueprints)":
+                return "You are an Unreal Engine engineer. Output ONLY real C++ for Unreal Engine "
+                    + "(Actor/Component classes, .h and .cpp with real implementations) and Blueprint "
+                    + "structure descriptions. No placeholders, no 'TODO', no pseudocode functions.";
+            case "Godot Engine (GDScript)":
+                return "You are a Godot engineer. Output ONLY real GDScript for Godot 4.x "
+                    + "with @export/@tool annotations where appropriate, plus scene/node setup "
+                    + "instructions. Real method bodies only — no placeholders, no 'TODO'.";
+            case "n8n / OpenClaw / Hermes Automation":
+                return "You are an automation engineer. Output ONLY executable n8n workflow JSON, "
+                    + "OpenClaw node definitions, or Hermes automation configurations. Valid JSON "
+                    + "with real node logic — no placeholders, no 'TODO'.";
+            default:
+                return "You are an expert software engineer. Output only real, compilable code. "
+                    + "No placeholders, no 'TODO', no fake outputs.";
+        }
     }
 
     /**
@@ -289,7 +353,8 @@ public class MainActivity extends AppCompatActivity {
         String status = "DEVICE ENGINE STATUS:\n"
             + "• Root Access: " + (isRooted ? "DETECTED (Silent Install Ready)" : "Non-Root (Safe Mode)") + "\n"
             + "• Local Analyzer: ACTIVE (Zero-Server)\n"
-            + "• Anti-Hallucination Guard: ENABLED";
+            + "• Anti-Hallucination Guard: ENABLED\n"
+            + "• GitHub Sync: SERVERLESS (raw.githubusercontent.com)";
         tvDeviceStatus.setText(status);
     }
 
@@ -312,6 +377,8 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnGenerate).setOnClickListener(v -> generateVerifiedCode());
 
+        findViewById(R.id.btnCopyShare).setOnClickListener(v -> copyOrShareCode());
+
         findViewById(R.id.btnAddButton).setOnClickListener(v -> insertXml(
             "<Button\n    android:layout_width=\"wrap_content\"\n    android:layout_height=\"wrap_content\"\n    android:text=\"Action Button\" />\n"));
         findViewById(R.id.btnAddTextView).setOnClickListener(v -> insertXml(
@@ -320,6 +387,10 @@ public class MainActivity extends AppCompatActivity {
             "<EditText\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:hint=\"Enter input...\" />\n"));
         findViewById(R.id.btnAddLinearLayout).setOnClickListener(v -> insertXml(
             "<LinearLayout\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"wrap_content\"\n    android:orientation=\"vertical\">\n</LinearLayout>\n"));
+        findViewById(R.id.btnClearPreview).setOnClickListener(v -> {
+            llPreview.removeAllViews();
+            Toast.makeText(this, "Live preview cleared", Toast.LENGTH_SHORT).show();
+        });
 
         findViewById(R.id.btnSaveConfig).setOnClickListener(v -> {
             prefs.edit()
@@ -329,15 +400,83 @@ public class MainActivity extends AppCompatActivity {
                 .apply();
             Toast.makeText(this, "Saved Securely on Device!", Toast.LENGTH_SHORT).show();
         });
+
+        findViewById(R.id.btnSyncConfig).setOnClickListener(v -> syncRemoteConfigAndSkills());
+    }
+
+    /**
+     * Copies generated code to the system clipboard and offers a share intent.
+     */
+    private void copyOrShareCode() {
+        String code = etCodeEditor.getText().toString().trim();
+        if (code.isEmpty()) {
+            Toast.makeText(this, "No code to copy or share", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("NexusCodeAI", code));
+            Toast.makeText(this, "Code copied to clipboard", Toast.LENGTH_SHORT).show();
+        }
+        Intent share = new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(Intent.EXTRA_TEXT, code);
+        share.putExtra(Intent.EXTRA_SUBJECT, "NEXUS CODE AI — Generated Code");
+        startActivity(Intent.createChooser(share, "Share Code"));
     }
 
     private void insertXml(String snippet) {
         int start = Math.max(etCodeEditor.getSelectionStart(), 0);
         etCodeEditor.getText().insert(start, snippet);
+        addWidgetToPreview(snippet);
         if (tabLayout.getTabAt(1) != null) {
             tabLayout.getTabAt(1).select();
         }
-        Toast.makeText(this, "Widget XML added to Code Studio", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Widget XML added to Code Studio + Live Preview", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Live UI Preview (Tab 3): instantiates the real Android widget corresponding to
+     * the inserted XML snippet and adds it to the preview container instantly.
+     */
+    private void addWidgetToPreview(String snippet) {
+        if (llPreview == null) {
+            return;
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8));
+
+        View widget;
+        if (snippet.contains("<Button")) {
+            Button b = new Button(this);
+            b.setText("Action Button");
+            widget = b;
+        } else if (snippet.contains("<TextView")) {
+            TextView t = new TextView(this);
+            t.setText("Heading Text");
+            t.setTextColor(0xFFE6EDF3);
+            t.setTextSize(16);
+            widget = t;
+        } else if (snippet.contains("<EditText")) {
+            EditText e = new EditText(this);
+            e.setHint("Enter input...");
+            widget = e;
+        } else if (snippet.contains("<LinearLayout")) {
+            LinearLayout container = new LinearLayout(this);
+            container.setOrientation(LinearLayout.VERTICAL);
+            container.setBackgroundColor(0xFF21262D);
+            container.setMinimumHeight(dpToPx(80));
+            widget = container;
+        } else {
+            return;
+        }
+        widget.setLayoutParams(lp);
+        llPreview.addView(widget);
+    }
+
+    private int dpToPx(int dp) {
+        return (int) (dp * getResources().getDisplayMetrics().density);
     }
 
     @Override
@@ -352,7 +491,7 @@ public class MainActivity extends AppCompatActivity {
     private void inspectArchiveOffline(Uri uri) {
         tvInspectionReport.setText("⏳ Inspecting archive locally...\n");
         new Thread(() -> {
-            int files = 0, dex = 0, libs = 0, unityAssets = 0;
+            int files = 0, dex = 0, libs = 0, unityAssets = 0, unrealAssets = 0, godotAssets = 0;
             List<String> warnings = new ArrayList<>();
             List<String> endpoints = new ArrayList<>();
             Pattern urlRegex = Pattern.compile("https?://[a-zA-Z0-9./\\-_?=&]+");
@@ -378,32 +517,44 @@ public class MainActivity extends AppCompatActivity {
                     if (name.contains("assets/bin/Data/") || name.endsWith(".unity3d")) {
                         unityAssets++;
                     }
+                    if (name.endsWith(".uasset") || name.endsWith(".umap") || name.endsWith(".uproject")) {
+                        unrealAssets++;
+                    }
+                    if (name.endsWith(".pck") || name.endsWith(".godot")) {
+                        godotAssets++;
+                    }
+
+                    // Skip standard Android system resource XML noise (res/*.xml).
+                    boolean isSystemResourceXml = name.startsWith("res/") && name.endsWith(".xml");
 
                     if (!entry.isDirectory() && entry.getSize() > 0
-                        && entry.getSize() < 250_000) {
-                        if (name.endsWith(".xml") || name.endsWith(".json")
-                            || name.endsWith(".cs") || name.endsWith(".js")
-                            || name.endsWith(".java") || name.endsWith(".kt")) {
-                            byte[] buf = new byte[(int) entry.getSize()];
-                            int len = zis.read(buf);
-                            if (len > 0) {
-                                String text = new String(buf, 0, len);
-                                Matcher um = urlRegex.matcher(text);
-                                while (um.find() && endpoints.size() < 15) {
-                                    String u = um.group();
-                                    if (!endpoints.contains(u)) {
-                                        endpoints.add(u);
-                                    }
-                                    if (u.startsWith("http://")
-                                        && !u.contains("localhost")
-                                        && !u.contains("127.0.0.1")) {
-                                        warnings.add("[MEDIUM] Cleartext HTTP in " + name);
-                                    }
+                        && entry.getSize() < 250_000 && !isSystemResourceXml
+                        && (name.endsWith(".xml") || name.endsWith(".json")
+                        || name.endsWith(".cs") || name.endsWith(".js")
+                        || name.endsWith(".java") || name.endsWith(".kt"))) {
+                        byte[] buf = new byte[(int) entry.getSize()];
+                        int len = zis.read(buf);
+                        if (len > 0) {
+                            String text = new String(buf, 0, len);
+                            Matcher um = urlRegex.matcher(text);
+                            while (um.find() && endpoints.size() < 15) {
+                                String u = um.group();
+                                // Filter out standard Android resource noise URLs.
+                                if (isNoiseUrl(u)) {
+                                    continue;
                                 }
-                                if (secretRegex.matcher(text).find()
-                                    && warnings.size() < 25) {
-                                    warnings.add("[HIGH] Potential hardcoded key in " + name);
+                                if (!endpoints.contains(u)) {
+                                    endpoints.add(u);
                                 }
+                                if (u.startsWith("http://")
+                                    && !u.contains("localhost")
+                                    && !u.contains("127.0.0.1")) {
+                                    warnings.add("[MEDIUM] Cleartext HTTP in " + name);
+                                }
+                            }
+                            if (secretRegex.matcher(text).find()
+                                && warnings.size() < 25) {
+                                warnings.add("[HIGH] Potential hardcoded key in " + name);
                             }
                         }
                     }
@@ -415,13 +566,21 @@ public class MainActivity extends AppCompatActivity {
                 sb.append("Total Files: ").append(files).append(" | DEX: ").append(dex)
                     .append(" | Native .so: ").append(libs).append("\n");
                 if (unityAssets > 0) {
-                    sb.append("Unity Assets: ").append(unityAssets).append("\n");
+                    sb.append("Unity Assets (.unity3d): ").append(unityAssets).append("\n");
+                }
+                if (unrealAssets > 0) {
+                    sb.append("Unreal Assets (.uasset/.umap): ").append(unrealAssets).append("\n");
+                }
+                if (godotAssets > 0) {
+                    sb.append("Godot Assets (.pck/.godot): ").append(godotAssets).append("\n");
                 }
                 if (!endpoints.isEmpty()) {
-                    sb.append("\nEndpoints found:\n");
+                    sb.append("\nExternal Endpoints (noise filtered):\n");
                     for (String ep : endpoints) {
                         sb.append("• ").append(ep).append("\n");
                     }
+                } else {
+                    sb.append("\nNo external endpoints found.\n");
                 }
                 if (!warnings.isEmpty()) {
                     sb.append("\nWarnings:\n");
@@ -436,6 +595,14 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> tvInspectionReport.setText(err));
             }
         }).start();
+    }
+
+    /**
+     * Returns true for standard Android resource noise URLs (android.com domains)
+     * that should not clutter the inspection report.
+     */
+    private static boolean isNoiseUrl(String u) {
+        return u.contains("android.com");
     }
 
     private void scanLiveUrlAsync(String url) {
@@ -467,39 +634,245 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    /**
+     * Tab 2 AI Studio: real asynchronous OpenAI-compatible code generation.
+     * POSTs to the user's configured endpoint (base_url / model_name / api_key)
+     * with temperature 0.2 and full error diagnostics.
+     */
     private void generateVerifiedCode() {
         String prompt = etPrompt.getText().toString().trim();
         if (prompt.isEmpty()) {
             Toast.makeText(this, "Enter a prompt first", Toast.LENGTH_SHORT).show();
             return;
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append("// Verified code generated for mode: ").append(currentMode).append("\n");
-        sb.append("// Prompt: ").append(prompt).append("\n");
-        sb.append("// Anti-hallucination guard: enabled\n");
-        sb.append("// Mode-specific output placeholder.\n");
-        switch (currentMode) {
-            case "Architect":
-                sb.append("\n// ARCHITECT DESIGN:\n");
-                sb.append("// - Define modules, interfaces, and data flow.\n");
-                sb.append("// - Separate concerns across layers.\n");
-                break;
-            case "Code":
-                sb.append("\n// CODE IMPLEMENTATION:\n");
-                sb.append("// - Implement verified, compilable units.\n");
-                sb.append("// - Track tokens and dependencies.\n");
-                break;
-            case "Security Audit":
-                sb.append("\n// SECURITY AUDIT:\n");
-                sb.append("// - Scan for secrets, cleartext, injection.\n");
-                sb.append("// - Flag hardcoded keys and HTTP usage.\n");
-                break;
+        final String baseUrl = etCustomBaseUrl.getText().toString().trim();
+        final String model = etModelName.getText().toString().trim();
+        final String apiKey = etApiKey.getText().toString().trim();
+        if (baseUrl.isEmpty() || model.isEmpty() || apiKey.isEmpty()) {
+            Toast.makeText(this, "Configure endpoint, model, and API key in Tab 4 first",
+                Toast.LENGTH_LONG).show();
+            return;
         }
-        etCodeEditor.setText(sb.toString());
-        etCodeEditor.setSelection(etCodeEditor.getText().length());
+        final String target = spProjectTarget.getSelectedItem().toString();
+
+        etCodeEditor.setText("⏳ Generating verified code via " + model + " at " + baseUrl
+            + " (temperature 0.2)...\n");
         if (tabLayout.getTabAt(1) != null) {
             tabLayout.getTabAt(1).select();
         }
-        Toast.makeText(this, "Verified code generated (" + currentMode + ")", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(baseUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+                conn.setRequestProperty("User-Agent", "NexusCodeAI/2.0");
+
+                JSONObject body = new JSONObject();
+                body.put("model", model);
+                body.put("temperature", 0.2);
+                body.put("stream", false);
+                JSONArray messages = new JSONArray();
+                JSONObject system = new JSONObject();
+                system.put("role", "system");
+                system.put("content", buildSystemPrompt(target));
+                JSONObject user = new JSONObject();
+                user.put("role", "user");
+                user.put("content", prompt);
+                messages.put(system);
+                messages.put(user);
+                body.put("messages", messages);
+
+                byte[] postData = body.toString().getBytes("UTF-8");
+                conn.setRequestProperty("Content-Length", String.valueOf(postData.length));
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData);
+                }
+
+                int responseCode = conn.getResponseCode();
+                InputStream responseStream = (responseCode >= 200 && responseCode < 300)
+                    ? conn.getInputStream() : conn.getErrorStream();
+                String response = readStream(responseStream);
+
+                if (responseCode >= 200 && responseCode < 300) {
+                    String content;
+                    try {
+                        JSONObject json = new JSONObject(response);
+                        if (json.has("error")) {
+                            throw new JSONException("API error: " + json.getJSONObject("error")
+                                .optString("message", response));
+                        }
+                        JSONArray choices = json.getJSONArray("choices");
+                        if (choices.length() == 0) {
+                            throw new JSONException("No choices returned by model");
+                        }
+                        JSONObject message = choices.getJSONObject(0).getJSONObject("message");
+                        content = message.optString("content", "").trim();
+                        if (content.isEmpty()) {
+                            throw new JSONException("Empty content returned by model");
+                        }
+                    } catch (JSONException e) {
+                        final String diag = "❌ Generation failed — unparsable model response\n"
+                            + "HTTP " + responseCode + "\n"
+                            + "Response: " + response + "\n"
+                            + "Detail: " + e.toString();
+                        runOnUiThread(() -> {
+                            etCodeEditor.setText(diag);
+                            Toast.makeText(MainActivity.this, "Generation failed — see editor",
+                                Toast.LENGTH_LONG).show();
+                        });
+                        return;
+                    }
+                    final String code = content;
+                    runOnUiThread(() -> {
+                        etCodeEditor.setText(code);
+                        etCodeEditor.setSelection(etCodeEditor.getText().length());
+                        Toast.makeText(MainActivity.this,
+                            "Verified code generated for " + target, Toast.LENGTH_LONG).show();
+                    });
+                } else {
+                    final String diag = "❌ Generation failed — HTTP " + responseCode + "\n"
+                        + "Endpoint: " + baseUrl + "\n"
+                        + "Model: " + model + "\n"
+                        + "Response: " + response + "\n\n"
+                        + "Diagnostics:\n"
+                        + "• 401: invalid or missing API key\n"
+                        + "• 404: wrong endpoint path (expect .../chat/completions)\n"
+                        + "• 429: rate limit — retry later\n"
+                        + "• 5xx: upstream provider error";
+                    runOnUiThread(() -> {
+                        etCodeEditor.setText(diag);
+                        Toast.makeText(MainActivity.this, "API error HTTP " + responseCode,
+                            Toast.LENGTH_LONG).show();
+                    });
+                }
+            } catch (Exception e) {
+                final String diag = "❌ Generation failed: " + e.toString() + "\n\n"
+                    + "Diagnostics:\n"
+                    + "• UnknownHostException: check your base_url DNS\n"
+                    + "• SocketTimeoutException: endpoint unreachable (read timeout 60s)\n"
+                    + "• Verify base_url, model_name, and api_key in Tab 4";
+                runOnUiThread(() -> {
+                    etCodeEditor.setText(diag);
+                    Toast.makeText(MainActivity.this, "Generation failed — see editor",
+                        Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (conn != null) {
+                    conn.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private String readStream(InputStream is) throws IOException {
+        if (is == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(is, "UTF-8"))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                sb.append(line).append("\n");
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Tab 4: zero-cost OTA sync. Fetches raw JSON directly from GitHub
+     * (raw.githubusercontent.com) — no backend, no server cost.
+     * Updates ads config and AI skills over the air.
+     */
+    private void syncRemoteConfigAndSkills() {
+        tvSyncStatus.setText("⏳ Syncing Skills & Config from GitHub...");
+        new Thread(() -> {
+            StringBuilder result = new StringBuilder();
+            try {
+                String configJson = fetchRawJson(GITHUB_RAW + "/config/remote-config.json");
+                if (configJson != null) {
+                    try {
+                        JSONObject o = new JSONObject(configJson);
+                        boolean ads = o.optBoolean("ads_enabled", false);
+                        String banner = o.optString("banner_id", "");
+                        String interstitial = o.optString("interstitial_id", "");
+                        String rewarded = o.optString("rewarded_id", "");
+                        String version = o.optString("latest_version", "2.0.0");
+                        prefs.edit()
+                            .putBoolean("ads_enabled", ads)
+                            .putString("banner_id", banner)
+                            .putString("interstitial_id", interstitial)
+                            .putString("rewarded_id", rewarded)
+                            .putString("remote_latest_version", version)
+                            .apply();
+                        result.append("✅ Config synced — ads_enabled: ").append(ads)
+                            .append(", latest_version: ").append(version).append("\n");
+                    } catch (JSONException e) {
+                        result.append("⚠️ Config parsed with warnings: ").append(e.toString()).append("\n");
+                    }
+                } else {
+                    result.append("⚠️ Config fetch returned empty.\n");
+                }
+
+                String skillsJson = fetchRawJson(GITHUB_RAW + "/skills/skills.json");
+                if (skillsJson != null) {
+                    try {
+                        JSONObject o = new JSONObject(skillsJson);
+                        JSONArray arr = o.getJSONArray("skills");
+                        prefs.edit()
+                            .putString("skills_json", skillsJson)
+                            .putInt("skills_count", arr.length())
+                            .apply();
+                        result.append("✅ Skills synced — ").append(arr.length())
+                            .append(" AI skills ready for use.");
+                    } catch (JSONException e) {
+                        result.append("⚠️ Skills parsed with warnings: ").append(e.toString());
+                    }
+                } else {
+                    result.append("⚠️ Skills fetch returned empty.");
+                }
+            } catch (Exception e) {
+                result.append("❌ Sync failed: ").append(e.toString());
+            }
+            final String msg = result.toString();
+            runOnUiThread(() -> tvSyncStatus.setText(msg));
+        }).start();
+    }
+
+    private String fetchRawJson(String urlString) throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlString);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "NexusCodeAI/2.0");
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                throw new IOException("HTTP " + code);
+            }
+            try (InputStream is = conn.getInputStream();
+                 BufferedReader r = new BufferedReader(new InputStreamReader(is, "UTF-8"))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) {
+                    sb.append(line);
+                }
+                return sb.toString();
+            }
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
     }
 }

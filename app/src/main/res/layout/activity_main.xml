@@ -127,6 +127,15 @@
                 android:backgroundTint="#1F6FEB"
                 android:textColor="#FFFFFF"/>
 
+            <Button
+                android:id="@+id/btnCopyShare"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="📋 Copy / Share Code"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#6E7681"
+                android:textColor="#FFFFFF"/>
+
             <EditText
                 android:id="@+id/etCodeEditor"
                 android:layout_width="match_parent"
@@ -200,6 +209,36 @@
                 android:layout_marginTop="6dp"
                 android:backgroundTint="#21262D"
                 android:textColor="#00FF9C"/>
+
+            <Button
+                android:id="@+id/btnClearPreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="🗑️ Clear Live Preview"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#21262D"
+                android:textColor="#FF8080"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Live Preview (renders instantly):"
+                android:textColor="#8B949E"
+                android:layout_marginTop="10dp"/>
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="#161B22"
+                android:padding="8dp">
+
+                <LinearLayout
+                    android:id="@+id/llPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"/>
+            </ScrollView>
         </LinearLayout>
 
         <!-- TAB 4: BYO API, SERVER & DEVICE PRIVILEGE -->
@@ -265,6 +304,25 @@
                     android:layout_marginTop="10dp"
                     android:backgroundTint="#1F6FEB"
                     android:textColor="#FFFFFF"/>
+
+                <Button
+                    android:id="@+id/btnSyncConfig"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🔄 Sync Skills & Config from GitHub"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="#1F6FEB"
+                    android:textColor="#FFFFFF"/>
+
+                <TextView
+                    android:id="@+id/tvSyncStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Sync status appears here..."
+                    android:textColor="#8B949E"
+                    android:fontFamily="monospace"
+                    android:textSize="11sp"/>
 
                 <!-- Mode selector: Architect / Code / Security Audit -->
                 <Spinner

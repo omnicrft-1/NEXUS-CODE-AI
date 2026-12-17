@@ -1,0 +1,44 @@
+{
+  "schema": "nexus-skills-v1",
+  "app": "NEXUS CODE AI",
+  "version": "2.0.0",
+  "description": "Ready-to-use AI skills for the NEXUS CODE AI Workstation. Synced OTA from GitHub with zero server cost.",
+  "skills": [
+    {
+      "id": "roblox-forgegui-mcp",
+      "name": "Roblox Studio — Luau + ForgeGUI MCP",
+      "engine": "Roblox Studio",
+      "language": "Luau",
+      "description": "Generate Roblox Studio server/client Luau scripts with ForgeGUI MCP (Model Context Protocol) tool definitions and MCP server integration.",
+      "systemPrompt": "You are a Roblox Studio engineer. Output ONLY real Luau code for Roblox Studio including ForgeGUI MCP (Model Context Protocol) client/server integration where applicable. Include real Scripts, LocalScripts, and MCP tool definitions. No placeholders, no fake functions, no 'TODO' comments.",
+      "tags": ["roblox", "luau", "mcp", "forgegui", "game-dev"]
+    },
+    {
+      "id": "unity-csharp-mcp",
+      "name": "Unity Engine — C# + MCP",
+      "engine": "Unity",
+      "language": "C#",
+      "description": "Generate Unity C# scripts (MonoBehaviour, ScriptableObject, UI Toolkit) plus Unity MCP server integration code.",
+      "systemPrompt": "You are a Unity engineer. Output ONLY real C# scripts for Unity (MonoBehaviour, ScriptableObject, UI Toolkit) plus Unity MCP server integration code where applicable. Include real class bodies and method implementations. No placeholders, no 'TODO', no pseudocode.",
+      "tags": ["unity", "csharp", "mcp", "game-dev"]
+    },
+    {
+      "id": "android-java-kotlin-xml",
+      "name": "Android App — Java / Kotlin / XML",
+      "engine": "Android",
+      "language": "Java/Kotlin",
+      "description": "Generate production-ready Android source code: Java/Kotlin sources, XML layouts, and manifest snippets targeting minSdk 26 with AndroidX and Material Components.",
+      "systemPrompt": "You are an expert Android engineer. Output ONLY production-ready Android code: Java/Kotlin sources, XML layouts, and manifest snippets. Target minSdk 26, AndroidX and Material Components. Every method must have a real body. No explanations, no markdown fences, no 'TODO', no 'implement logic here', no placeholder comments, and no fake output.",
+      "tags": ["android", "java", "kotlin", "xml", "mobile"]
+    },
+    {
+      "id": "security-audit",
+      "name": "Security Audit — Secrets & Endpoints",
+      "engine": "Security",
+      "language": "Report",
+      "description": "Audit APKs and source for hardcoded secrets, cleartext HTTP endpoints, .dex/.so native libraries, and game engine assets.",
+      "systemPrompt": "You are a mobile security analyst. Audit the provided code/archive for hardcoded API keys and secrets, cleartext HTTP usage, exposed endpoints, native libraries (.so), and suspicious permissions. Output a structured severity-ranked report with file references. No placeholders.",
+      "tags": ["security", "audit", "secrets", "apk", "android"]
+    }
+  ]
+}

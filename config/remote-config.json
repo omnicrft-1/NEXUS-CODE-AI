@@ -1,0 +1,17 @@
+{
+  "schema": "nexus-remote-config-v1",
+  "app_name": "NEXUS CODE AI",
+  "package": "com.nexuscode.ai",
+  "version_code": 2,
+  "version_name": "2.0.0",
+  "latest_version": "2.0.0",
+  "min_sdk": 26,
+  "ads_enabled": false,
+  "banner_id": "ca-app-pub-3940256099942344/6300978111",
+  "interstitial_id": "ca-app-pub-3940256099942344/1033173712",
+  "rewarded_id": "ca-app-pub-3940256099942344/5224354917",
+  "config_url": "https://raw.githubusercontent.com/omnicrft-1/NEXUS-CODE-AI/main/config/remote-config.json",
+  "skills_url": "https://raw.githubusercontent.com/omnicrft-1/NEXUS-CODE-AI/main/skills/skills.json",
+  "updated_at": "2026-12-17",
+  "notes": "Version 2.0 — zero-placeholders AI Workstation with GitHub serverless backend"
+}

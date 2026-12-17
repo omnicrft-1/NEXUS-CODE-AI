@@ -309,7 +309,7 @@
                     android:id="@+id/btnSyncConfig"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="🔄 Sync Skills & Config from GitHub"
+                    android:text="🔄 Sync Skills &amp; Config from GitHub"
                     android:layout_marginTop="10dp"
                     android:backgroundTint="#1F6FEB"
                     android:textColor="#FFFFFF"/>

@@ -1,4 +1,4 @@
-name: Android APK Build
+name: Android APK + AAB Build
 
 on:
   push:
@@ -27,13 +27,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Build Debug APK + Debug AAB
+        run: gradle assembleDebug bundleDebug --stacktrace
 
-      - name: Upload APK Artifact
+      - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: NexusCodeAI-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
+
+      - name: Upload Debug AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusCodeAI-Debug-AAB
+          path: app/build/outputs/bundle/debug/app-debug.aab
+          if-no-files-found: error

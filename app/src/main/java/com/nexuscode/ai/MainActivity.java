@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -18,9 +20,16 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ViewFlipper;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.OnBackPressedCallback;
 
 import com.google.android.material.tabs.TabLayout;
 
@@ -53,13 +62,19 @@ public class MainActivity extends AppCompatActivity {
 
     private ViewFlipper viewFlipper;
     private TabLayout tabLayout;
-    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport, tvSyncStatus;
-    private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey;
-    private Spinner spProjectTarget, spAuditMode;
+    private TextView tvInspectionReport, tvDeviceStatus, tvTokenCounter, tvAuditReport, tvSyncStatus, tvSandboxStatus;
+    private EditText etUrl, etPrompt, etCodeEditor, etCustomBaseUrl, etModelName, etApiKey, etSandboxHtml;
+    private Spinner spProjectTarget, spAuditMode, spProjectSelector;
     private LinearLayout llPreview;
+    private Button btnNewProject, btnSaveOutput, btnSaveSkill, btnLoadSandbox, btnClearSandbox;
+    private WebView webViewSandbox;
     private SharedPreferences prefs;
+    private ProjectStorageManager storage;
+    private ArrayAdapter<String> projectAdapter;
+    private String currentProjectName;
 
     private String currentMode = "Code";
+    private boolean doubleBackToExit = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,6 +82,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences("NexusVault", MODE_PRIVATE);
+        storage = new ProjectStorageManager(this);
 
         viewFlipper = findViewById(R.id.viewFlipper);
         tabLayout = findViewById(R.id.tabLayout);
@@ -75,6 +91,7 @@ public class MainActivity extends AppCompatActivity {
         tvTokenCounter = findViewById(R.id.tvTokenCounter);
         tvAuditReport = findViewById(R.id.tvAuditReport);
         tvSyncStatus = findViewById(R.id.tvSyncStatus);
+        tvSandboxStatus = findViewById(R.id.tvSandboxStatus);
 
         etUrl = findViewById(R.id.etUrl);
         etPrompt = findViewById(R.id.etPrompt);
@@ -82,16 +99,27 @@ public class MainActivity extends AppCompatActivity {
         etCustomBaseUrl = findViewById(R.id.etCustomBaseUrl);
         etModelName = findViewById(R.id.etModelName);
         etApiKey = findViewById(R.id.etApiKey);
+        etSandboxHtml = findViewById(R.id.etSandboxHtml);
         spProjectTarget = findViewById(R.id.spProjectTarget);
         spAuditMode = findViewById(R.id.spAuditMode);
+        spProjectSelector = findViewById(R.id.spProjectSelector);
         llPreview = findViewById(R.id.llPreview);
+        btnNewProject = findViewById(R.id.btnNewProject);
+        btnSaveOutput = findViewById(R.id.btnSaveOutput);
+        btnSaveSkill = findViewById(R.id.btnSaveSkill);
+        btnLoadSandbox = findViewById(R.id.btnLoadSandbox);
+        btnClearSandbox = findViewById(R.id.btnClearSandbox);
+        webViewSandbox = findViewById(R.id.webViewSandbox);
 
         setupTabs();
         setupEngineSelector();
+        setupProjectSelector();
         setupAuditModeSelector();
         setupLiveTokenCounter();
         loadSavedSettings();
         checkDevicePrivileges();
+        setupWebViewSandbox();
+        setupBackButtonDispatcher();
         bindActions();
     }
 
@@ -99,7 +127,8 @@ public class MainActivity extends AppCompatActivity {
         tabLayout.addTab(tabLayout.newTab().setText("1. Inspector"));
         tabLayout.addTab(tabLayout.newTab().setText("2. AI Studio"));
         tabLayout.addTab(tabLayout.newTab().setText("3. UI Builder"));
-        tabLayout.addTab(tabLayout.newTab().setText("4. Server/API"));
+        tabLayout.addTab(tabLayout.newTab().setText("4. Sandbox"));
+        tabLayout.addTab(tabLayout.newTab().setText("5. Server/API"));
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -135,6 +164,154 @@ public class MainActivity extends AppCompatActivity {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_dropdown_item, engines);
         spProjectTarget.setAdapter(adapter);
+    }
+
+    /**
+     * Local project selector (Tab 2). Lists projects managed by ProjectStorageManager.
+     */
+    private void setupProjectSelector() {
+        projectAdapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item, storage.listProjects());
+        spProjectSelector.setAdapter(projectAdapter);
+        spProjectSelector.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view,
+                                       int position, long id) {
+                currentProjectName = (String) parent.getItemAtPosition(position);
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
+
+        btnNewProject.setOnClickListener(v -> showNewProjectDialog());
+        btnSaveOutput.setOnClickListener(v -> saveOutputToProject());
+        btnSaveSkill.setOnClickListener(v -> saveAsReusableSkill());
+    }
+
+    /** Refresh the project spinner from disk and re-select the current project if present. */
+    private void refreshProjectSelector() {
+        List<String> projects = storage.listProjects();
+        projectAdapter.clear();
+        projectAdapter.addAll(projects);
+        projectAdapter.notifyDataSetChanged();
+        if (currentProjectName != null) {
+            for (int i = 0; i < projects.size(); i++) {
+                if (projects.get(i).equals(currentProjectName)) {
+                    spProjectSelector.setSelection(i);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void showNewProjectDialog() {
+        String[] types = new String[]{
+            ProjectStorageManager.TYPE_ANDROID,
+            ProjectStorageManager.TYPE_WEB_PWA,
+            ProjectStorageManager.TYPE_UNITY,
+            ProjectStorageManager.TYPE_ROBLOX,
+            ProjectStorageManager.TYPE_NODE_PYTHON
+        };
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(24, 24, 24, 24);
+
+        EditText etName = new EditText(this);
+        etName.setHint("Project name (e.g. MyGame)");
+        etName.setTextColor(0xFFE6EDF3);
+        etName.setTextSize(14);
+
+        Spinner spType = new Spinner(this);
+        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item, types);
+        spType.setAdapter(typeAdapter);
+
+        container.addView(etName);
+        container.addView(spType);
+
+        new AlertDialog.Builder(this)
+            .setTitle("New Project")
+            .setView(container)
+            .setPositiveButton("Create", (dialog, which) -> {
+                String name = etName.getText().toString().trim();
+                if (name.isEmpty()) {
+                    Toast.makeText(this, "Enter a project name", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String type = types[spType.getSelectedItemPosition()];
+                if (storage.createProject(name, type)) {
+                    refreshProjectSelector();
+                    currentProjectName = name;
+                    Toast.makeText(this, "Project \"" + name + "\" created", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Project already exists", Toast.LENGTH_SHORT).show();
+                }
+            })
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    /** Save the AI Studio editor output to a file inside the current project. */
+    private void saveOutputToProject() {
+        if (currentProjectName == null) {
+            Toast.makeText(this, "Select or create a project first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String code = etCodeEditor.getText().toString().trim();
+        if (code.isEmpty() || code.startsWith("⏳")) {
+            Toast.makeText(this, "Nothing to save yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String target = spProjectTarget.getSelectedItem().toString();
+        String ext = ".txt";
+        if (target.startsWith("Website")) ext = ".html";
+        else if (target.startsWith("Android")) ext = ".java";
+        else if (target.startsWith("Unity")) ext = ".cs";
+        else if (target.startsWith("Roblox")) ext = ".luau";
+        else if (target.startsWith("Node")) ext = ".js";
+
+        String fileName = "nexus_output" + ext;
+        if (storage.writeFile(currentProjectName, fileName, code)) {
+            refreshProjectSelector();
+            Toast.makeText(this, "Saved to " + currentProjectName + "/" + fileName, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, "Failed to save project file", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Save the current generation as a reusable skill JSON inside the current project. */
+    private void saveAsReusableSkill() {
+        if (currentProjectName == null) {
+            Toast.makeText(this, "Select or create a project first", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String code = etCodeEditor.getText().toString().trim();
+        if (code.isEmpty() || code.startsWith("⏳")) {
+            Toast.makeText(this, "Nothing to save yet", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            String target = spProjectTarget.getSelectedItem().toString();
+            String prompt = etPrompt.getText().toString().trim();
+            JSONObject skill = new JSONObject();
+            skill.put("id", "skill_" + System.currentTimeMillis());
+            skill.put("name", "Skill: " + target);
+            skill.put("target", target);
+            skill.put("prompt", prompt);
+            skill.put("code", code);
+            skill.put("created", System.currentTimeMillis());
+            String fileName = skill.getString("id") + ".json";
+            if (storage.writeFile(currentProjectName, fileName, skill.toString(2))) {
+                refreshProjectSelector();
+                Toast.makeText(this, "Skill saved to " + currentProjectName, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "Failed to save skill", Toast.LENGTH_SHORT).show();
+            }
+        } catch (JSONException e) {
+            Toast.makeText(this, "Skill save error: " + e.toString(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     /**
@@ -402,6 +579,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnSyncConfig).setOnClickListener(v -> syncRemoteConfigAndSkills());
+
+        // Sandbox actions (Tab 4)
+        btnLoadSandbox.setOnClickListener(v -> loadSandboxHtml());
+        btnClearSandbox.setOnClickListener(v -> clearSandbox());
     }
 
     /**
@@ -477,6 +658,106 @@ public class MainActivity extends AppCompatActivity {
 
     private int dpToPx(int dp) {
         return (int) (dp * getResources().getDisplayMetrics().density);
+    }
+
+    // -------------------------- WebView 2D/3D Sandbox (Tab 4) --------------------------
+
+    /** Configure a hardware-accelerated WebView with JS + WebGL enabled, local-origin only. */
+    private void setupWebViewSandbox() {
+        WebSettings ws = webViewSandbox.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setBuiltInZoomControls(false);
+        ws.setSupportMultipleWindows(false);
+        ws.setAllowFileAccessFromFileURLs(false);
+        ws.setAllowUniversalAccessFromFileURLs(false);
+
+        // Hardware-accelerated layer for WebGL / smooth rendering.
+        webViewSandbox.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+        webViewSandbox.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri != null ? uri.getScheme() : null;
+                // Block external http(s) navigations — sandbox stays local-origin only.
+                return scheme != null && (scheme.equals("http") || scheme.equals("https"));
+            }
+        });
+        webViewSandbox.setWebChromeClient(new WebChromeClient());
+
+        webViewSandbox.loadUrl("about:blank");
+        tvSandboxStatus.setText("Sandbox ready — local origin only.");
+    }
+
+    /** Load the authored HTML/CSS/JS into the sandbox WebView (local origin only). */
+    private void loadSandboxHtml() {
+        String html = etSandboxHtml.getText().toString().trim();
+        if (html.isEmpty()) {
+            tvSandboxStatus.setText("Enter HTML first.");
+            return;
+        }
+        String wrapped = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><base></head><body>"
+            + html + "</body></html>";
+        webViewSandbox.loadDataWithBaseURL("file:///android_asset/", wrapped,
+            "text/html", "UTF-8", null);
+        tvSandboxStatus.setText("Running live sandbox (local origin).");
+    }
+
+    private void clearSandbox() {
+        etSandboxHtml.setText("");
+        if (webViewSandbox != null) {
+            webViewSandbox.loadUrl("about:blank");
+        }
+        tvSandboxStatus.setText("Sandbox cleared.");
+    }
+
+    // -------------------------- Back button: OnBackPressedDispatcher --------------------------
+
+    /**
+     * Override back navigation via OnBackPressedDispatcher:
+     * - WebView internal history first
+     * - Close live preview if populated
+     * - Return to Home/Projects workspace if on another tab
+     * - Double-back with toast to exit the app
+     */
+    private void setupBackButtonDispatcher() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBackPressed();
+            }
+        });
+    }
+
+    private void handleBackPressed() {
+        // 1. Let the sandbox WebView handle its own internal history.
+        if (webViewSandbox != null && webViewSandbox.canGoBack()) {
+            webViewSandbox.goBack();
+            return;
+        }
+        // 2. Close an open live preview if one is populated.
+        if (llPreview != null && llPreview.getChildCount() > 0) {
+            llPreview.removeAllViews();
+            Toast.makeText(this, "Preview cleared", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 3. Return to Home/Projects workspace (tab 0) if not already there.
+        if (viewFlipper.getDisplayedChild() != 0) {
+            viewFlipper.setDisplayedChild(0);
+            if (tabLayout.getTabAt(0) != null) {
+                tabLayout.selectTab(tabLayout.getTabAt(0));
+            }
+            return;
+        }
+        // 4. Double-back to exit.
+        if (doubleBackToExit) {
+            finishAffinity();
+            return;
+        }
+        doubleBackToExit = true;
+        Toast.makeText(this, "Press back again to exit NEXUS CODE AI", Toast.LENGTH_SHORT).show();
+        new Handler(Looper.getMainLooper()).postDelayed(() -> doubleBackToExit = false, 2000);
     }
 
     @Override
@@ -649,7 +930,7 @@ public class MainActivity extends AppCompatActivity {
         final String model = etModelName.getText().toString().trim();
         final String apiKey = etApiKey.getText().toString().trim();
         if (baseUrl.isEmpty() || model.isEmpty() || apiKey.isEmpty()) {
-            Toast.makeText(this, "Configure endpoint, model, and API key in Tab 4 first",
+            Toast.makeText(this, "Configure endpoint, model, and API key in Tab 5 first",
                 Toast.LENGTH_LONG).show();
             return;
         }
@@ -673,7 +954,7 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
                 conn.setRequestProperty("Accept", "application/json");
                 conn.setRequestProperty("Authorization", "Bearer " + apiKey);
-                conn.setRequestProperty("User-Agent", "NexusCodeAI/2.0");
+                conn.setRequestProperty("User-Agent", "NexusCodeAI/3.0");
 
                 JSONObject body = new JSONObject();
                 body.put("model", model);
@@ -758,7 +1039,7 @@ public class MainActivity extends AppCompatActivity {
                     + "Diagnostics:\n"
                     + "• UnknownHostException: check your base_url DNS\n"
                     + "• SocketTimeoutException: endpoint unreachable (read timeout 60s)\n"
-                    + "• Verify base_url, model_name, and api_key in Tab 4";
+                    + "• Verify base_url, model_name, and api_key in Tab 5";
                 runOnUiThread(() -> {
                     etCodeEditor.setText(diag);
                     Toast.makeText(MainActivity.this, "Generation failed — see editor",
@@ -804,7 +1085,7 @@ public class MainActivity extends AppCompatActivity {
                         String banner = o.optString("banner_id", "");
                         String interstitial = o.optString("interstitial_id", "");
                         String rewarded = o.optString("rewarded_id", "");
-                        String version = o.optString("latest_version", "2.0.0");
+                        String version = o.optString("latest_version", "3.0.0");
                         prefs.edit()
                             .putBoolean("ads_enabled", ads)
                             .putString("banner_id", banner)
@@ -855,7 +1136,7 @@ public class MainActivity extends AppCompatActivity {
             conn.setReadTimeout(15000);
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "NexusCodeAI/2.0");
+            conn.setRequestProperty("User-Agent", "NexusCodeAI/3.0");
             int code = conn.getResponseCode();
             if (code < 200 || code >= 300) {
                 throw new IOException("HTTP " + code);
